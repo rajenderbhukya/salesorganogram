@@ -1,0 +1,395 @@
+// ---------------------------------------------------------------
+// HireBridge login — theme variables (change colours here)
+// ---------------------------------------------------------------
+:host {
+  --teal-500: #2ec4b6;
+  --teal-600: #1e8f82;
+  --teal-700: #16786c;
+  --teal-800: #196f65;
+  --teal-100: #eefbf9;
+  --teal-border: #b5e5de;
+  --ink: #1f2a44;
+  --ink-soft: #3d6c66;
+  --danger: #c62828;
+  --success: #2e7d32;
+  --dark: #011d33;
+
+  display: block;
+  font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+}
+
+// ---------------------------------------------------------------
+// Page layout
+// ---------------------------------------------------------------
+.login-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  background: #fff;
+
+  // big tilted teal shape on the right (same look as the old login)
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -5%;
+    right: -32%;
+    width: 81%;
+    height: 140%;
+    background: #85e0d4;
+    transform: rotate(15deg);
+  }
+}
+
+.panel {
+  width: 100%;
+  max-width: 498px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  box-sizing: border-box;
+}
+
+.art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+
+  &__svg {
+    width: min(100%, 460px);
+    height: auto;
+  }
+
+  &__caption {
+    margin: 12px 0 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--teal-700);
+  }
+}
+
+// ---------------------------------------------------------------
+// Brand
+// ---------------------------------------------------------------
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+
+  &__logo {
+    width: 40px;
+    height: 40px;
+  }
+
+  &__name {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: var(--teal-700);
+  }
+}
+
+// ---------------------------------------------------------------
+// Card
+// ---------------------------------------------------------------
+.card {
+  position: relative;
+  padding: 30px 24px 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 254, 251, 0.96) 100%);
+  border: 1px solid rgba(46, 196, 182, 0.3);
+  border-radius: 22px;
+  box-shadow: 0 3px 2px rgba(22, 120, 108, 0.14);
+  animation: fade-in-up 0.35s ease both;
+
+  &__title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.2px;
+    text-align: center;
+    color: var(--teal-700);
+  }
+
+  &__subtitle {
+    margin: 8px 0 18px;
+    text-align: center;
+    font-size: 16px;
+    color: var(--ink-soft);
+  }
+
+}
+
+// ---------------------------------------------------------------
+// Form controls
+// ---------------------------------------------------------------
+label {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal-800);
+
+  sup {
+    color: red;
+    font-size: 15px;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+}
+
+.field {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+input[type='text'],
+input[type='password'] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 13px 14px;
+  font: inherit;
+  font-size: 0.95em;
+  color: #1f3f3b;
+  background: #fcfffe;
+  border: 1px solid var(--teal-border);
+  border-radius: 11px;
+  outline: 0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus {
+    border-color: var(--teal-500);
+    box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.2);
+  }
+
+  &.has-toggle {
+    padding-right: 52px;
+  }
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.eye-btn {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  background: var(--teal-100);
+  border: 0;
+  border-left: 1px solid #b8e7e1;
+  border-radius: 0 10px 10px 0;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--teal-600);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--teal-500);
+    outline-offset: -2px;
+  }
+}
+
+.caps-warning {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.error {
+  margin-top: 6px;
+  padding: 0 3px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--danger);
+}
+
+// ---------------------------------------------------------------
+// Remember me / forgot link
+// ---------------------------------------------------------------
+.options {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 4px 2px 16px;
+}
+
+.remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  color: #215e57;
+  cursor: pointer;
+  white-space: nowrap;
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--teal-600);
+  }
+}
+
+// ---------------------------------------------------------------
+// Buttons
+// ---------------------------------------------------------------
+.btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--teal-500);
+  border: 1px solid transparent;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--dark);
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba(15, 45, 89, 0.45);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+}
+
+.spinner {
+  display: none;
+  width: 18px;
+  height: 18px;
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.btn--loading .spinner {
+  display: inline-block;
+}
+
+// ---------------------------------------------------------------
+// Banner
+// ---------------------------------------------------------------
+.banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: #0f3f4a;
+  background: #e3f6fb;
+  border: 1px solid #b7e3ef;
+  border-radius: 10px;
+  animation: fade-in-up 0.25s ease both;
+
+  &--error {
+    color: #8e1b1b;
+    background: #fdecec;
+    border-color: #f5bcbc;
+  }
+
+  &--success {
+    color: #1b5e20;
+    background: #e8f5e9;
+    border-color: #b7dfb9;
+  }
+}
+
+// ---------------------------------------------------------------
+// Animations
+// ---------------------------------------------------------------
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .banner, .spinner {
+    animation: none !important;
+  }
+}
+
+// ---------------------------------------------------------------
+// Responsive
+// ---------------------------------------------------------------
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+
+    &::after {
+      right: -60%;
+      opacity: 0.55;
+    }
+  }
+
+  .art {
+    display: none;
+  }
+}
+
+@media (max-width: 576px) {
+  .panel {
+    padding: 20px 14px;
+  }
+
+  .card {
+    padding: 24px 16px 20px;
+  }
+
+  .card__title {
+    font-size: 24px;
+  }
+
+}

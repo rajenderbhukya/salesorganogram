@@ -1,5 +1,105 @@
-<p>login works!</p>
-<p>login works!</p>
-<p>login works!</p>
-<p>login works!</p>
-<p>login works!</p>
+<main class="login-page">
+  <section class="panel">
+    <!-- Brand -->
+    <div class="brand">
+      <svg class="brand__logo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="hbGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#4F46E5" />
+            <stop offset="1" stop-color="#0EA5E9" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="14" fill="url(#hbGrad)" />
+        <circle cx="32" cy="18" r="6" fill="#fff" />
+        <path d="M10 46 Q32 22 54 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+        <path d="M20 38 V50 M32 35 V50 M44 38 V50" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+        <path d="M8 50 H56" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+      </svg>
+      <span class="brand__name">HireBridge</span>
+    </div>
+
+    <div class="card">
+      <h1 class="card__title">Log in to Your Account</h1>
+      <p class="card__subtitle">Please sign in to continue to your account</p>
+
+      @if (errorMessage(); as msg) {
+        <div class="banner banner--error" role="alert">{{ msg }}</div>
+      }
+
+      <form [formGroup]="loginForm" (ngSubmit)="login()" novalidate>
+        <div class="field">
+          <label for="userName">Employee ID <sup>*</sup></label>
+          <input id="userName" type="text" inputmode="numeric" autocomplete="username" maxlength="7"
+            formControlName="userName" (input)="digitsOnly($event)" />
+          @if (f.userName.touched && f.userName.invalid) {
+            <div class="error">
+              @if (f.userName.errors?.['required']) { <div>Employee ID is required</div> }
+              @if (f.userName.errors?.['minlength']) { <div>Employee ID should be a minimum of 5 digits</div> }
+            </div>
+          }
+        </div>
+
+        <div class="field">
+          <label for="password">Password <sup>*</sup></label>
+          @if (capsOn()) { <span class="caps-warning">Caps Lock is on</span> }
+          <div class="password-wrap">
+            <input id="password" class="has-toggle" [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="current-password" formControlName="password" (keyup)="checkCaps($event)"
+              (keydown)="checkCaps($event)" />
+            <button type="button" class="eye-btn" (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              [attr.aria-pressed]="showPassword()">
+              @if (showPassword()) {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.1A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22" /><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2" /></svg>
+              }
+            </button>
+          </div>
+          @if (f.password.touched && f.password.invalid) {
+            <div class="error">
+              @if (f.password.errors?.['required']) { <div>Password is required</div> }
+              @if (f.password.errors?.['cannotContainSpace']) { <div>Password cannot contain spaces</div> }
+              @if (f.password.errors?.['minlength']) { <div>Password must be 6 or more characters</div> }
+            </div>
+          }
+        </div>
+
+        <div class="options">
+          <label class="remember" for="rememberMe">
+            <input id="rememberMe" type="checkbox" formControlName="rememberMe" />
+            <span>Remember me</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn" [disabled]="isLoading()" [class.btn--loading]="isLoading()">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>{{ isLoading() ? 'Signing in…' : 'Sign In' }}</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Decorative illustration (hidden on small screens) -->
+  <aside class="art" aria-hidden="true">
+    <svg viewBox="0 0 420 360" class="art__svg">
+      <circle cx="210" cy="180" r="150" fill="#ffffff" opacity=".35" />
+      <path d="M40 240 Q210 90 380 240" fill="none" stroke="#16786c" stroke-width="10" stroke-linecap="round" />
+      <path d="M90 190 V245 M150 150 V245 M210 135 V245 M270 150 V245 M330 190 V245" stroke="#16786c" stroke-width="5"
+        stroke-linecap="round" />
+      <rect x="20" y="240" width="380" height="14" rx="7" fill="#16786c" />
+      <rect x="60" y="254" width="14" height="46" fill="#1e8f82" />
+      <rect x="346" y="254" width="14" height="46" fill="#1e8f82" />
+      <circle cx="82" cy="198" r="13" fill="#fff" stroke="#16786c" stroke-width="4" />
+      <path d="M62 236 q20 -30 40 0" fill="#fff" stroke="#16786c" stroke-width="4" />
+      <circle cx="338" cy="198" r="13" fill="#2ec4b6" stroke="#16786c" stroke-width="4" />
+      <path d="M318 236 q20 -30 40 0" fill="#2ec4b6" stroke="#16786c" stroke-width="4" />
+      <rect x="140" y="40" width="140" height="70" rx="12" fill="#fff" stroke="#b5e5de" stroke-width="2" />
+      <rect x="156" y="56" width="60" height="8" rx="4" fill="#2ec4b6" />
+      <rect x="156" y="72" width="108" height="6" rx="3" fill="#d6f3ee" />
+      <rect x="156" y="86" width="84" height="6" rx="3" fill="#d6f3ee" />
+      <circle cx="260" cy="60" r="8" fill="#73AF55" />
+    </svg>
+    <p class="art__caption">Job codes · Hiring · Onboarding</p>
+  </aside>
+</main>
