@@ -1,36 +1,8 @@
-// import { Routes } from '@angular/router';
-// import { loginGuard } from './core/guards/login.guard';
-// import { authGuard } from './core/guards/auth-guards';
-
-// export const routes: Routes = [
-//   { 
-//     path: '', 
-//     redirectTo: 'auth/login', 
-//     pathMatch: 'full' 
-//   },
-
-//   {
-//     path: 'auth',
-//     // canActivate: [loginGuard],
-//     loadChildren: () => import('./auth/auth.routes').then(m => m.routes),
-//   },
-
-
-//   // Protected Application Routes
-//   {
-//     path: '',
-//     // canActivateChild: [authGuard],
-//     loadChildren: () => import('./modules/module.routes').then(m => m.Routes),
-//   },
-
-//   { 
-//     path: '**', 
-//     redirectTo: 'auth/login' 
-//   },
-// ];
 
 import { Routes } from '@angular/router';
 import { sessionGuard } from './core/guards/session.guard';
+import { ServerError } from './shared/components/server-error/server-error';
+import { PageNotFound } from './shared/components/page-not-found/page-not-found';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -45,8 +17,36 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     canActivate: [sessionGuard],
-    loadComponent: () => import('./modules/dashboard/dashboard').then(m => m.Dashboard),
+    loadChildren: () => import('./modules/dashboard/dashboard.routes').then(m => m.Routes),
   },
 
-  { path: '**', redirectTo: 'dashboard' },
+   {
+    path: 'geo-list',
+    canActivate: [sessionGuard],
+    loadChildren: () => import('./modules/Geography mapping/geography.routes').then(m => m.Routes),
+  },
+
+  {
+    path: 'position-list',
+    canActivate: [sessionGuard],
+    loadChildren: () => import('./modules/Position mapping/position.routes').then(m => m.Routes),
+  },
+
+  {
+    path: 'team-list',
+    canActivate: [sessionGuard],
+    loadChildren: () => import('./modules/Team mapping/team.routes').then(m => m.Routes),
+  },
+
+ 
+  {
+    path: 'server-error',
+    component: ServerError
+  },
+
+  // 404
+  {
+    path: '**',
+    component: PageNotFound
+  }
 ];
