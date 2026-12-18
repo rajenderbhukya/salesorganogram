@@ -1,0 +1,11 @@
+:host { display: block; }
+
+/* Full width: content follows the browser width at any zoom level */
+.page {
+  width: 100%;
+  padding: 0 24px 28px;
+}
+
+@media (max-width: 640px) {
+  .page { padding: 0 12px 24px; }
+}

@@ -1,0 +1,34 @@
+:host { display: block; }
+.picker { max-width: 480px; padding: 10px 14px; }
+.todo { margin: 8px 0 0; padding-left: 18px; color: var(--ui-warn); font-size: 12.5px; li { margin: 2px 0; } }
+.add-am { margin: 8px 0 0 14px; }
+.staff { padding-left: 12px; }
+.under-sr { margin-left: 32px; }
+
+/* hierarchy connector lines: RM -> AM / direct HQ -> HQ -> PTSE */
+$line: 2px solid #9fb3c8;
+
+.ui-am, .ui-rm > .ui-hq, .ui-am > .ui-hq, .ui-hq > .staff, .add-am {
+  position: relative;
+  &::before, &::after { content: ''; position: absolute; left: -16px; pointer-events: none; }
+  &::before { top: 0; bottom: 0; border-left: $line; }
+  &::after { top: var(--elbow); width: 16px; border-top: $line; }
+}
+
+/* the line stops at the last child's elbow */
+.ui-am > .ui-hq:last-child::before, .ui-hq > .staff:last-child::before, .add-am::before {
+  bottom: auto;
+  height: calc(var(--elbow) + 2px);
+}
+
+.ui-rm > .ui-am { --elbow: 22px; margin: 0 0 0 28px;
+  &::before { left: -19px; top: -1px; bottom: -1px; }
+  &::after { left: -19px; width: 16px; }
+}
+.ui-rm > .ui-am + .ui-am, .ui-rm > .ui-hq + .ui-am { margin-top: 8px;
+  &::before { top: -9px; }
+}
+.ui-hq { --elbow: 20px; margin: 0 0 0 28px; border-top: 0; }
+.ui-hq__head { min-height: 28px; }
+.staff { --elbow: 18px; margin-left: 24px; padding-left: 4px; }
+.add-am { --elbow: 24px; margin: 0 0 0 28px; padding-top: 8px; }

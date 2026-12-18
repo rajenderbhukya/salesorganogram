@@ -1,8 +1,63 @@
 <main class="login-page">
+  <!-- Left: what the Sales Organogram does -->
+  <aside class="art">
+    <span class="art__badge">HRMS · Sales Organogram</span>
+    <!-- <h2 class="art__title">Build your sales team structure, level by level</h2>
+    <p class="art__lead">Map geography, positions and people in one place, and always know who covers which HQ.</p> -->
+
+    <svg viewBox="0 0 440 216" class="art__svg" role="img" aria-label="RM to AM to HQ to TSE and PTSE reporting structure">
+      <g fill="none" stroke="#14365c" stroke-opacity=".35" stroke-width="2" stroke-linecap="round">
+        <path d="M220 54 V74 M110 74 H330 M110 74 V92 M330 74 V92" />
+        <path d="M110 134 V150 M50 150 H170 M50 150 V166 M170 150 V166" />
+        <path d="M330 134 V150 M270 150 H390 M270 150 V166 M390 150 V166" />
+      </g>
+      <g font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" text-anchor="middle">
+        <rect x="170" y="10" width="100" height="44" rx="12" fill="#14365c" />
+        <text x="220" y="30" font-size="13" fill="#fff">RM</text>
+        <text x="220" y="45" font-size="9.5" fill="#fff" fill-opacity=".7" font-weight="600">Regional Manager</text>
+
+        <rect x="60" y="92" width="100" height="42" rx="12" fill="#fff" stroke="#2563eb" stroke-width="2" />
+        <text x="110" y="111" font-size="13" fill="#2563eb">AM</text>
+        <text x="110" y="125" font-size="9.5" fill="#64748b" font-weight="600">Area Manager</text>
+        <rect x="280" y="92" width="100" height="42" rx="12" fill="#fff" stroke="#2563eb" stroke-width="2" />
+        <text x="330" y="111" font-size="13" fill="#2563eb">AM</text>
+        <text x="330" y="125" font-size="9.5" fill="#64748b" font-weight="600">Area Manager</text>
+
+        <rect x="10" y="166" width="80" height="40" rx="11" fill="#e8f8f0" stroke="#0ab86d" stroke-width="1.6" />
+        <text x="50" y="183" font-size="12" fill="#078650">HQ</text>
+        <text x="50" y="197" font-size="9" fill="#078650" font-weight="600">TSE</text>
+        <rect x="130" y="166" width="80" height="40" rx="11" fill="#e8f8f0" stroke="#0ab86d" stroke-width="1.6" />
+        <text x="170" y="183" font-size="12" fill="#078650">HQ</text>
+        <text x="170" y="197" font-size="9" fill="#078650" font-weight="600">PTSE</text>
+        <rect x="230" y="166" width="80" height="40" rx="11" fill="#e8f8f0" stroke="#0ab86d" stroke-width="1.6" />
+        <text x="270" y="183" font-size="12" fill="#078650">HQ</text>
+        <text x="270" y="197" font-size="9" fill="#078650" font-weight="600">TSE</text>
+        <rect x="350" y="166" width="80" height="40" rx="11" fill="#e8f8f0" stroke="#0ab86d" stroke-width="1.6" />
+        <text x="390" y="183" font-size="12" fill="#078650">HQ</text>
+        <text x="390" y="197" font-size="9" fill="#078650" font-weight="600">PTSE</text>
+      </g>
+    </svg>
+
+    <ul class="art__list">
+      <li>
+        <span class="art__ic art__ic--blue"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" /></svg></span>
+        <div><b>Geography mapping</b><small>Zone → State → Region → HQ</small></div>
+      </li>
+      <li>
+        <span class="art__ic art__ic--purple"><svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg></span>
+        <div><b>Position mapping</b><small>RM → AM → HQ → TSE / PTSE</small></div>
+      </li>
+      <li>
+        <span class="art__ic art__ic--green"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></span>
+        <div><b>Team mapping</b><small>Assign employees, track acting and additional charge</small></div>
+      </li>
+    </ul>
+  </aside>
+
   <section class="panel">
     <!-- Brand -->
     <div class="brand">
-      <svg class="brand__logo" viewBox="0 0 64 64" aria-hidden="true">
+      <!-- <svg class="brand__logo" viewBox="0 0 64 64" aria-hidden="true">
         <defs>
           <linearGradient id="hbGrad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#4F46E5" />
@@ -14,8 +69,8 @@
         <path d="M10 46 Q32 22 54 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" />
         <path d="M20 38 V50 M32 35 V50 M44 38 V50" stroke="#fff" stroke-width="3" stroke-linecap="round" />
         <path d="M8 50 H56" stroke="#fff" stroke-width="5" stroke-linecap="round" />
-      </svg>
-      <span class="brand__name">HireBridge</span>
+      </svg> -->
+      <span class="brand__name">Sales Organogram</span>
     </div>
 
     <div class="card">
@@ -80,26 +135,4 @@
     </div>
   </section>
 
-  <!-- Decorative illustration (hidden on small screens) -->
-  <aside class="art" aria-hidden="true">
-    <svg viewBox="0 0 420 360" class="art__svg">
-      <circle cx="210" cy="180" r="150" fill="#ffffff" opacity=".35" />
-      <path d="M40 240 Q210 90 380 240" fill="none" stroke="#16786c" stroke-width="10" stroke-linecap="round" />
-      <path d="M90 190 V245 M150 150 V245 M210 135 V245 M270 150 V245 M330 190 V245" stroke="#16786c" stroke-width="5"
-        stroke-linecap="round" />
-      <rect x="20" y="240" width="380" height="14" rx="7" fill="#16786c" />
-      <rect x="60" y="254" width="14" height="46" fill="#1e8f82" />
-      <rect x="346" y="254" width="14" height="46" fill="#1e8f82" />
-      <circle cx="82" cy="198" r="13" fill="#fff" stroke="#16786c" stroke-width="4" />
-      <path d="M62 236 q20 -30 40 0" fill="#fff" stroke="#16786c" stroke-width="4" />
-      <circle cx="338" cy="198" r="13" fill="#2ec4b6" stroke="#16786c" stroke-width="4" />
-      <path d="M318 236 q20 -30 40 0" fill="#2ec4b6" stroke="#16786c" stroke-width="4" />
-      <rect x="140" y="40" width="140" height="70" rx="12" fill="#fff" stroke="#b5e5de" stroke-width="2" />
-      <rect x="156" y="56" width="60" height="8" rx="4" fill="#2ec4b6" />
-      <rect x="156" y="72" width="108" height="6" rx="3" fill="#d6f3ee" />
-      <rect x="156" y="86" width="84" height="6" rx="3" fill="#d6f3ee" />
-      <circle cx="260" cy="60" r="8" fill="#73AF55" />
-    </svg>
-    <p class="art__caption">Job codes · Hiring · Onboarding</p>
-  </aside>
 </main>

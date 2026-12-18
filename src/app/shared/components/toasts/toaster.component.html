@@ -1,0 +1,29 @@
+<div class="toasts" role="region" aria-label="Notifications">
+  @for (t of toasts(); track t.id) {
+    <div class="toast" [class]="'toast toast--' + t.kind" [class.is-leaving]="t.leaving"
+      [attr.role]="t.kind === 'error' ? 'alert' : 'status'"
+      (mouseenter)="pause(t.id)" (mouseleave)="resume(t.id)">
+
+      <span class="toast__icon" aria-hidden="true">
+        @switch (t.kind) {
+          @case ('success') { <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> }
+          @case ('warning') { <svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.01" /></svg> }
+          @default { <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg> }
+        }
+      </span>
+
+      <div class="toast__text">
+        <b>{{ title[t.kind] }}</b>
+        <span>{{ t.message }}</span>
+      </div>
+
+      <button type="button" class="toast__x" aria-label="Dismiss notification" (click)="dismiss(t.id)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+
+      @for (k of [t.tick]; track k) {
+        <i class="toast__bar" [style.animation-duration.ms]="t.duration"></i>
+      }
+    </div>
+  }
+</div>

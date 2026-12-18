@@ -1,0 +1,26 @@
+<div class="oc-backdrop" [class.is-leaving]="leaving()" (click)="close()"></div>
+
+<aside class="oc" [class.oc--lg]="size() === 'lg'" [class.is-leaving]="leaving()"
+  role="dialog" aria-modal="true" [attr.aria-labelledby]="titleId">
+
+  <header class="oc__head">
+    <span class="oc__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path [attr.d]="icon()" /></svg>
+    </span>
+    <div class="oc__titles">
+      <h2 [id]="titleId">{{ heading() }}</h2>
+      @if (subheading()) { <p>{{ subheading() }}</p> }
+    </div>
+    <button type="button" class="oc__x" aria-label="Close panel" (click)="close()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+    </button>
+  </header>
+
+  <div class="oc__body">
+    <ng-content />
+  </div>
+
+  <footer class="oc__foot">
+    <ng-content select="[offcanvas-footer]" />
+  </footer>
+</aside>

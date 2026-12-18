@@ -23,7 +23,7 @@ export function initializeAppFactory(
       })
       .catch((err: HttpErrorResponse) => {
         console.log('catch', err);
-        coreService.displayToast({ type: 'err', message: err.message });
+        coreService.displayToast({ type: 'error', message: err.message });
         if (!err.ok && err.status === 401) {
           localStorage.clear();
           router.navigate(['/dashboard']);

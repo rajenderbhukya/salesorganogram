@@ -1,8 +1,113 @@
-.grid-bg {
+// Self-contained: no Bootstrap or Bootstrap Icons required.
+$bg: #212529;
+$muted: #6c757d;
+
+.nf-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  overflow: hidden;
+  background: $bg;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.nf-grid {
+  position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-  background-size: 40px 40px;
   pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.nf-content {
+  position: relative; // sits above the grid
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 1rem;
+  width: 100%;
+}
+
+.nf-badge {
+  margin-bottom: 1rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid $muted;
+  border-radius: 50rem;
+  color: $muted;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.nf-code {
+  margin: 0;
+  font-size: 7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -4px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.nf-title {
+  margin: 0.5rem 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.nf-text {
+  max-width: 280px;
+  margin: 0 0 1.5rem;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: $muted;
+}
+
+.nf-divider {
+  width: 25%;
+  margin: 0 0 1.5rem;
+  border: 0;
+  border-top: 1px solid $muted;
+  opacity: 0.25;
+}
+
+.nf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 1.5rem;
+  border: 1px solid $muted;
+  border-radius: 50rem;
+  background: transparent;
+  color: $muted;
+  font: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    background: $muted;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.4);
+    outline-offset: 2px;
+  }
+}
+
+.nf-btn-icon {
+  flex-shrink: 0;
 }

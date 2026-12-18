@@ -1,37 +1,13 @@
-
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { SpinnerService } from '../../services/spinner.service';
-import { CommonModule } from '@angular/common';
 
+/** Full-screen blurred loader. Mounted once in `app.html`; driven by `SpinnerService`. */
 @Component({
-    selector: 'app-loader',
-    imports: [
-      CommonModule
-    ],
-    templateUrl: './loader.component.html',
-    styleUrl: './loader.component.scss'
+  selector: 'app-loader',
+  templateUrl: './loader.component.html',
+  styleUrl: './loader.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LoaderComponent implements OnInit {
-
-  isLoading = false;
-  loadingImage: string = '/images/gear-spinner.gif';
-  logo: string = 'images/indent-logo.png';
-  // logo: string = 'images/Fav.png';
-  private spinnerService: SpinnerService = inject(SpinnerService);
-  private cdr: ChangeDetectorRef = inject(ChangeDetectorRef);
-
-  ngOnInit(): void {
-    this.spinnerService.loading.subscribe((loader: boolean) => {
-      loader ? this.show() : this.hide();
-      this.cdr.detectChanges();
-    });
-  }
-
-  show() {
-    this.isLoading = true;
-  }
-
-  hide() {
-    this.isLoading = false;
-  }
+export class LoaderComponent {
+  readonly spinner = inject(SpinnerService);
 }

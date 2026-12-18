@@ -1,0 +1,100 @@
+<app-offcanvas [heading]="heading" [subheading]="regionName() + ' region'" [icon]="icon.limits" (closed)="closed.emit()">
+
+  @if (invalidContext) {
+    <div class="oc-alert oc-alert--err" role="alert">This position cannot be opened from here. Close the panel and start from the Position Mapping list.</div>
+  } @else {
+    <form id="position-panel-form" class="oc-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+      <div class="oc-grid">
+        <div class="oc-field" [class.full]="!staff">
+          <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.place" /></svg>Region</span>
+          <div class="oc-readonly">{{ regionName() }}</div>
+        </div>
+        @if (!isRm) {
+          <div class="oc-field" [class.full]="!staff">
+            <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.up" /></svg>Reports to</span>
+            <div class="oc-readonly">{{ reportsTo() }}</div>
+          </div>
+        }
+        @if (staff) {
+          <div class="oc-field">
+            <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.current" /></svg>HQ</span>
+            <div class="oc-readonly">{{ hqName() }}</div>
+          </div>
+        }
+      </div>
+
+      @if (staff) {
+        <app-oc-field label="Designation" for="pp-level" [icon]="icon.user">
+          <app-select inputId="pp-level" variant="oc" heading="Designation" [icon]="icon.user" [options]="designationOptions"
+            [value]="level()" (valueChange)="level.set($event)" />
+        </app-oc-field>
+      }
+
+      <app-oc-field [label]="editing ? 'Position code' : 'Position code (blank = automatic)'" for="pp-code" [icon]="icon.code"
+        [control]="form.controls.code" [submitted]="submitted()" [error]="server.get('code')" [patternMessage]="codeMsg">
+        <input id="pp-code" class="oc-input" formControlName="code" [placeholder]="editing ? '' : hint()" autocomplete="off" />
+      </app-oc-field>
+
+      @if (isRm) {
+        <div class="oc-grid">
+          <app-oc-field label="Role" for="pp-senior" [icon]="icon.user" [error]="server.get('senior')">
+            <app-select inputId="pp-senior" variant="oc" heading="Role" [icon]="icon.user" [options]="rmRoleOptions" formControlName="senior" />
+          </app-oc-field>
+          @if (isSenior) {
+            <div class="oc-field">
+              <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.up" /></svg>Reports to</span>
+              <div class="oc-readonly">{{ svc.zoneManager(region) }}</div>
+            </div>
+          } @else {
+            <app-oc-field label="Reports to" for="pp-boss" [icon]="icon.up" [error]="server.get('parent')">
+              <app-select inputId="pp-boss" variant="oc" heading="Reports to" [icon]="icon.up" [options]="bossOptions()" formControlName="boss" />
+            </app-oc-field>
+          }
+          <app-oc-field label="Title" for="pp-title" required [icon]="icon.name" [control]="form.controls.title"
+            [submitted]="submitted()" [error]="server.get('title')">
+            <input id="pp-title" class="oc-input" formControlName="title" placeholder="e.g. Healion MUM" autocomplete="off" />
+          </app-oc-field>
+          <app-oc-field label="Subtitle" for="pp-sub" [icon]="icon.note">
+            <input id="pp-sub" class="oc-input" formControlName="sub" placeholder="e.g. PUNE" autocomplete="off" />
+          </app-oc-field>
+        </div>
+      }
+
+      @if (isRm || isAm) {
+        <app-oc-field label="Primary HQ" for="pp-phq" required [icon]="icon.place" [control]="form.controls.phq"
+          [submitted]="submitted()" [error]="server.get('phq')">
+          <app-select inputId="pp-phq" variant="oc" heading="Primary HQ" placeholder="Select primary HQ" [icon]="icon.place"
+            [options]="primaryChoices()" formControlName="phq" />
+        </app-oc-field>
+      }
+
+      @if (isAm) {
+        <app-oc-field label="Other HQs under this AM" [icon]="icon.limits" [error]="server.get('others')"
+          hint="Optional. An HQ already linked to another AM is disabled.">
+          <div class="ui-checks">
+            @for (c of checks(); track c.id) {
+              <label [class.on]="c.on" [class.off]="c.off">
+                <input type="checkbox" [checked]="c.on" [disabled]="c.off || c.forced" (change)="toggle(c.id, $any($event.target).checked)" />
+                {{ c.text }}{{ c.forced ? ' (primary)' : '' }}
+              </label>
+            } @empty {
+              <span class="ui-mut">No HQ in this region. Add HQs in Geography first.</span>
+            }
+          </div>
+        </app-oc-field>
+      }
+    </form>
+  }
+
+  <div offcanvas-footer>
+    @if (invalidContext) {
+      <button type="button" class="oc-btn" (click)="close()">Close</button>
+    } @else {
+      <button type="submit" form="position-panel-form" class="oc-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.check" /></svg>
+        {{ action }}
+      </button>
+    }
+  </div>
+</app-offcanvas>

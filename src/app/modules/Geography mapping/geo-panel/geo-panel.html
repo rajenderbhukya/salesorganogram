@@ -1,0 +1,195 @@
+<app-offcanvas [heading]="heading" [subheading]="'Division ' + store.division()" [icon]="icon.place"
+  [size]="bulk ? 'lg' : 'md'" (closed)="closed.emit()">
+
+  @if (missing) {
+    <div class="oc-alert oc-alert--err" role="alert">This record no longer exists. Close the panel and refresh the list.</div>
+  } @else if (parentType && !parents().length) {
+    <div class="oc-form">
+      <div class="oc-alert oc-alert--warn">
+        A {{ label[type] | lowercase }} belongs to a {{ label[parentType || 'zone'] | lowercase }}. Add a {{ label[parentType || 'zone'] | lowercase }} first.
+      </div>
+      <button type="button" class="oc-btn" (click)="switchTo.emit(parentType || 'zone')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.plus" /></svg>
+        Add {{ label[parentType || 'zone'] }}
+      </button>
+    </div>
+  } @else {
+    <form id="geo-panel-form" class="oc-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+      @if (editing) {
+        <div class="oc-field">
+          <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.current" /></svg>Current {{ label[type] }}</span>
+          <div class="oc-readonly">
+            <span>{{ existing!.name }} <small>· {{ existing!.code }}</small></span>
+            @if (currentPath) { <small>{{ currentPath }}</small> }
+          </div>
+        </div>
+      }
+
+      @if (type === 'zone') {
+        <app-oc-field label="Zone manager (ZM / SM / DM)" for="gp-mgr" required [icon]="icon.user"
+          [control]="form.controls.mgr" [submitted]="submitted()" [error]="server.get('mgr')">
+          <app-select inputId="gp-mgr" variant="oc" heading="Search existing person" placeholder="Search ZM / SM / DM"
+            [search]="true" [icon]="icon.user" [options]="managerOptions" formControlName="mgr" (valueChange)="resetHierarchy()" />
+        </app-oc-field>
+
+        @if (hierarchy(); as chain) {
+          @if (chain.length) {
+            <section class="org" aria-label="Reporting hierarchy">
+              <header class="org__head">
+                <div>
+                  <h3>Reporting hierarchy</h3>
+                  <p>Select the pencil to change who a person reports to.</p>
+                </div>
+                @if (hasChanges()) {
+                  <button type="button" class="org__reset" (click)="resetHierarchy()">Undo changes</button>
+                }
+              </header>
+
+              <ol class="org__list">
+                @for (p of chain; track p.id; let last = $last) {
+                  <li class="org__item" [class.is-current]="last" [class.is-editing]="editingId() === p.id">
+                    <div class="org__row">
+                      <span class="org__avatar" aria-hidden="true">{{ initials(p.name) }}</span>
+                      <span class="org__who">
+                        <b>{{ p.name }}</b>
+                        <small>{{ p.desg }} · {{ p.id }}</small>
+                        @if (last || isChanged(p.id)) {
+                          <span class="org__tags">
+                            @if (last) { <span class="org__tag">Zone manager</span> }
+                            @if (isChanged(p.id)) { <span class="org__tag org__tag--changed">Changed</span> }
+                          </span>
+                        }
+                      </span>
+                      @if (bossId(p.id)) {
+                        <button type="button" class="org__edit" [attr.aria-label]="'Edit who ' + p.name + ' reports to'"
+                          [attr.aria-expanded]="editingId() === p.id" (click)="toggleEdit(p.id)">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path [attr.d]="editingId() === p.id ? 'M18 6 6 18M6 6l12 12' : 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'" />
+                          </svg>
+                        </button>
+                      }
+                    </div>
+
+                    @if (editingId() === p.id) {
+                      <div class="org__editor">
+                        <span>{{ p.name }} reports to</span>
+                        <app-select variant="oc" heading="Search person" [search]="true" [icon]="icon.user"
+                          [ariaLabel]="p.name + ' reports to'" [options]="bossOptions(p.id)" [value]="bossId(p.id)"
+                          (valueChange)="changeBoss(p.id, $event)" />
+                      </div>
+                    }
+                  </li>
+                }
+              </ol>
+
+              @if (hasChanges()) {
+                <p class="org__note" role="status">Changes are saved when you {{ editing ? 'update' : 'create' }} the zone.</p>
+              }
+            </section>
+          }
+        }
+      }
+
+      @if (parentType) {
+        <app-oc-field [label]="label[parentType || 'zone']" for="gp-up" required [icon]="icon.place"
+          [control]="form.controls.up" [submitted]="submitted()" [error]="server.get('up')"
+          [hint]="bulk ? (unlimited ? 'No HQ limit for this region.' : hqsLeft() + ' more HQ(s) allowed in this region.') : ''">
+          <app-select inputId="gp-up" variant="oc" [heading]="label[parentType || 'zone']" [icon]="icon.place" [options]="parentOptions()" formControlName="up" />
+        </app-oc-field>
+      }
+
+      @if (!bulk) {
+        <div class="oc-grid">
+          <app-oc-field label="Code" for="gp-code" required [icon]="icon.code" [control]="form.controls.code"
+            [submitted]="submitted()" [error]="server.get('code')" [patternMessage]="codeMsg">
+            <input id="gp-code" class="oc-input" formControlName="code" placeholder="e.g. WEST" autocomplete="off" />
+          </app-oc-field>
+          <app-oc-field label="Name" for="gp-name" required [icon]="icon.name" [control]="form.controls.name"
+            [submitted]="submitted()" [error]="server.get('name')">
+            <input id="gp-name" class="oc-input" formControlName="name" placeholder="e.g. West" autocomplete="off" />
+          </app-oc-field>
+
+          @if (type === 'hq') {
+            <app-oc-field class="full" label="SAP HQ code" for="gp-sap" [icon]="icon.sap">
+              <input id="gp-sap" class="oc-input" formControlName="sap" placeholder="e.g. HQ1001" autocomplete="off" />
+            </app-oc-field>
+          }
+
+          @if (type === 'hq') {
+            <app-oc-field class="full" label="PTSE / TSE reports to" for="gp-reports" [icon]="icon.up" [error]="server.get('reportsTo')">
+              <app-select inputId="gp-reports" variant="oc" heading="Reports to" [icon]="icon.up" [options]="reportOptions"
+                formControlName="reportsTo" />
+            </app-oc-field>
+          }
+
+          <app-oc-field class="full" label="Description" for="gp-desc" [icon]="icon.note">
+            <input id="gp-desc" class="oc-input" formControlName="desc" placeholder="Optional note" autocomplete="off" />
+          </app-oc-field>
+        </div>
+
+        @if (type === 'region') {
+          <div class="oc-section"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.limits" /></svg>Position limits <small>(blank = no limit)</small></div>
+          <div class="oc-grid">
+            <app-oc-field label="RM positions" for="gp-rm" [control]="form.controls.rm" [submitted]="submitted()" [error]="server.get('rm')">
+              <input id="gp-rm" class="oc-input" type="text" inputmode="numeric" autocomplete="off" appDigits formControlName="rm" />
+            </app-oc-field>
+            <app-oc-field label="AM positions" for="gp-am" [control]="form.controls.am" [submitted]="submitted()" [error]="server.get('am')">
+              <input id="gp-am" class="oc-input" type="text" inputmode="numeric" autocomplete="off" appDigits formControlName="am" />
+            </app-oc-field>
+            <app-oc-field class="full" label="HQ count" for="gp-rep" [control]="form.controls.rep"
+              [submitted]="submitted()" [error]="server.get('rep')" [hint]="repHint()">
+              <input id="gp-rep" class="oc-input" type="text" inputmode="numeric" autocomplete="off" appDigits formControlName="rep" />
+            </app-oc-field>
+          </div>
+        }
+      } @else {
+        <div class="oc-repeat">
+          @for (r of rows(); track $index) {
+            <div class="oc-card">
+              <div class="oc-card__head">
+                <span>HQ {{ $index + 1 }}</span>
+                <button type="button" class="oc-icon-btn" [attr.aria-label]="'Remove HQ ' + ($index + 1)" (click)="removeRow($index)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.trash" /></svg>
+                </button>
+              </div>
+              <div class="oc-grid">
+                <app-oc-field [error]="server.get($index + '.code')">
+                  <input class="oc-input" aria-label="Code" placeholder="Code *" [value]="r.code" (input)="setRow($index, 'code', $any($event.target).value)" />
+                </app-oc-field>
+                <app-oc-field [error]="server.get($index + '.name')">
+                  <input class="oc-input" aria-label="Name" placeholder="Name *" [value]="r.name" (input)="setRow($index, 'name', $any($event.target).value)" />
+                </app-oc-field>
+                <app-oc-field>
+                  <input class="oc-input" aria-label="SAP HQ code" placeholder="SAP HQ code" [value]="r.sap" (input)="setRow($index, 'sap', $any($event.target).value)" />
+                </app-oc-field>
+                <app-oc-field>
+                  <input class="oc-input" aria-label="Description" placeholder="Description" [value]="r.desc" (input)="setRow($index, 'desc', $any($event.target).value)" />
+                </app-oc-field>
+                <app-oc-field class="full" label="PTSE / TSE reports to">
+                  <app-select variant="oc" heading="Reports to" [icon]="icon.up" [options]="reportOptions"
+                    [value]="r.reportsTo" (valueChange)="setRow($index, 'reportsTo', $event)" />
+                </app-oc-field>
+              </div>
+            </div>
+          }
+          <button type="button" class="oc-link" (click)="addRow()">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path [attr.d]="icon.plus" /></svg>
+            Add another HQ
+          </button>
+        </div>
+      }
+    </form>
+  }
+
+  <div offcanvas-footer>
+    @if (!missing && !(parentType && !parents().length)) {
+      <button type="submit" form="geo-panel-form" class="oc-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.check" /></svg>
+        {{ action }}
+      </button>
+    } @else {
+      <button type="button" class="oc-btn" (click)="close()">Close</button>
+    }
+  </div>
+</app-offcanvas>

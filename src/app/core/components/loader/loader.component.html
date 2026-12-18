@@ -1,20 +1,9 @@
-<!-- <div class="spinner-overlay" *ngIf="isLoading">
-<div class="spinner">
-  <img [src]="logo" alt="Indemt-management" width="300" height="60"><br>
-  <img [src]="loadingImage" alt="Loading..." class="spinner-img" width="50px" height="50px">
-</div>
-</div> -->
-
-@if (isLoading) {
-  <div class="blur-loader-overlay">
-    <div class="loader-content">
-      <img [src]="logo" class="loader-logo" />
-      <div class="blur-loader-spinner">
-        <div class="bounce1"></div>
-        <div class="bounce2"></div>
-        <div class="bounce3"></div>
-      </div>
+@if (spinner.loading()) {
+  <div class="loader" role="status" aria-live="polite" aria-label="Loading">
+    <div class="loader__box">
+      <span class="loader__logo" aria-hidden="true">HR</span>
+      <div class="loader__dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span class="loader__text">Loading…</span>
     </div>
   </div>
 }
-

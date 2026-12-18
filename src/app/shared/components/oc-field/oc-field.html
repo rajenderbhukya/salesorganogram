@@ -1,0 +1,20 @@
+@let msg = message();
+<div class="oc-field" [class.is-invalid]="!!msg">
+  @if (label()) {
+    <label class="oc-label" [attr.for]="for() || null">
+      @if (icon()) { <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon()" /></svg> }
+      {{ label() }}@if (required()) { <span class="req">*</span> }
+    </label>
+  }
+
+  <ng-content />
+
+  @if (msg) {
+    <small class="oc-error" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.01M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>
+      {{ msg }}
+    </small>
+  } @else if (hint()) {
+    <small class="oc-hint">{{ hint() }}</small>
+  }
+</div>

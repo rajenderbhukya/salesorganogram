@@ -1,0 +1,38 @@
+:host { display: block; }
+.under-sr { margin-left: 32px; }
+.picker { max-width: 520px; padding: 10px 14px; }
+.ui-alert ul { margin: 4px 0 0; font-weight: 400; }
+.staff { padding-left: 12px; }
+
+/* hierarchy connector lines, same as Position Mapping: RM -> AM / direct HQ -> HQ -> PTSE */
+$line: 2px solid #9fb3c8;
+
+.ui-rm > .ui-am, .ui-rm > .ui-hq, .ui-am > .ui-hq, .ui-hq > .ui-node {
+  position: relative;
+  &::before, &::after { content: ''; position: absolute; left: -16px; pointer-events: none; }
+  &::before { top: 0; bottom: 0; border-left: $line; }
+  &::after { top: var(--elbow); width: 16px; border-top: $line; }
+}
+
+/* the line stops at the last child's elbow */
+.ui-rm > .ui-hq:last-child::before, .ui-am > .ui-hq:last-child::before, .ui-hq > .ui-node:last-child::before {
+  bottom: auto;
+  height: calc(var(--elbow) + 2px);
+}
+
+/* AM boxes have a border, so their offsets include it */
+.ui-rm > .ui-am { --elbow: 22px; margin: 0 0 0 28px;
+  &::before { left: -19px; top: -1px; bottom: -1px; }
+  &::after { left: -19px; }
+}
+.ui-rm > .ui-am + .ui-am, .ui-rm > .ui-hq + .ui-am { margin-top: 8px;
+  &::before { top: -9px; }
+}
+.ui-rm > .ui-am:last-child::before { bottom: auto; height: calc(var(--elbow) + 10px); }
+
+.ui-hq { --elbow: 16px; margin: 0 0 0 28px; border-top: 0; }
+.ui-hq__head { min-height: 20px; }
+.ui-hq > .ui-node { --elbow: 18px; margin-left: 24px; padding-left: 4px; }
+
+/* horizontal grid line under every position row */
+.ui-rm .ui-node { border-bottom: 1px solid var(--ui-line); padding-bottom: 7px; min-height: 36px; }

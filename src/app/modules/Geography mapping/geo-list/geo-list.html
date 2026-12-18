@@ -1,1 +1,84 @@
-<p>geo-list works!</p>
+<section class="ui-page">
+  <div class="ui-head">
+    <div>
+      <h1>Geography</h1>
+      <p>Zone → State → Region → HQ for <b>{{ store.division() }}</b></p>
+    </div>
+    <div class="ui-head__actions">
+      <button type="button" class="ui-btn ui-btn--light ui-btn--sm" [class.is-armed]="armed() === 'reset'" (click)="resetData()">
+        {{ armed() === 'reset' ? 'Click again to reset' : 'Reset sample data' }}
+      </button>
+      <button type="button" class="ui-btn" (click)="openAdd()">＋ Add {{ label[tab()] }}</button>
+    </div>
+  </div>
+
+
+  <div class="ui-card geo">
+    <div class="ui-toolbar">
+      <div class="ui-tabs" role="tablist" uiSlideTabs>
+        @for (t of types; track t) {
+          <button type="button" role="tab" [class.on]="t === tab()" [attr.aria-selected]="t === tab()" (click)="setTab(t)">
+            {{ label[t] }}<span>{{ counts()[t] }}</span>
+          </button>
+        }
+      </div>
+      <input class="ui-input ui-search" type="search" placeholder="Search {{ label[tab()] | lowercase }}…" aria-label="Search"
+        [value]="q()" (input)="q.set($any($event.target).value)" />
+    </div>
+
+    <div class="ui-scroll">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Code</th>
+            @if (parentOf[tab()]) { <th>{{ label[parentOf[tab()] || 'zone'] }} / Path</th> }
+            @if (tab() === 'hq') { <th>SAP HQ code</th> }
+            <th>Description</th>
+            @if (tab() === 'region') { <th>Position limits (used / max)</th> }
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.g.id) {
+            <tr>
+              <td><b>{{ r.g.name }}</b></td>
+              <td><code>{{ r.g.code }}</code></td>
+              @if (parentOf[tab()]) { <td class="ui-mut">{{ r.path }}</td> }
+              @if (tab() === 'hq') { <td>{{ r.g.sap || '—' }}</td> }
+              <td class="ui-mut">{{ r.g.desc || '—' }}</td>
+              @if (tab() === 'region') {
+                <td>
+                  <div class="limits">
+                    @for (s of r.sizes; track s.label) {
+                      <span class="ui-chip" [class.ui-chip--warn]="s.limit !== null && s.value >= s.limit">
+                        {{ s.label }} {{ s.value }}/{{ s.limit ?? '∞' }}
+                      </span>
+                    }
+                  </div>
+                </td>
+              }
+              <td class="act">
+                <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="openEdit(r.g)">Edit</button>
+                <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [class.is-armed]="armed() === r.g.id"
+                  [disabled]="!!r.locked" [title]="r.locked" (click)="remove(r.g.id)">
+                  {{ armed() === r.g.id ? 'Confirm remove' : 'Remove' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="ui-empty">
+              No {{ label[tab()] | lowercase }} records
+              {{ q() ? 'match your search.' : 'yet for this division.' }}
+              @if (!q()) { <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="openAdd()">Add the first one</button> }
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+@for (p of panels(); track p) {
+  <app-geo-panel [state]="p" (saved)="onSaved($event)" (switchTo)="switchTo($event)" (closed)="closePanel()" />
+}

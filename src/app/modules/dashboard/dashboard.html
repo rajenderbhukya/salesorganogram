@@ -1,1 +1,164 @@
-<p>dashboard works!</p>
+@let s = svc.summary();
+@let k = s.kpis;
+
+<section class="dash">
+  <!-- Hero -->
+  <div class="hero">
+    <div>
+      <h1>{{ greeting }}{{ empId ? ', ' + empId : '' }}</h1>
+      <p>Sales organization overview for <b>{{ svc.division() }}</b></p>
+    </div>
+    <div class="hero__cta">
+      <a class="btn" routerLink="/position">Position mapping</a>
+      <a class="btn btn--ghost" routerLink="/team">Team mapping</a>
+    </div>
+  </div>
+
+  <!-- KPI tiles -->
+  <div class="kpis">
+    <div class="kpi kpi--blue">
+      <span class="kpi__label">Regions</span>
+      <b>{{ k.regions }}</b>
+      <small>{{ k.hqs }} HQs</small>
+      <i class="kpi__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" /></svg></i>
+    </div>
+    <div class="kpi kpi--purple">
+      <span class="kpi__label">Positions</span>
+      <b>{{ k.positions }}</b>
+      <small>across all roles</small>
+      <i class="kpi__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" /></svg></i>
+    </div>
+    <div class="kpi kpi--green">
+      <span class="kpi__label">Filled</span>
+      <b>{{ k.filled }}</b>
+      <small>{{ k.fillPct }}% fill rate</small>
+      <i class="kpi__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3" /></svg></i>
+    </div>
+    <div class="kpi kpi--amber">
+      <span class="kpi__label">Vacant</span>
+      <b>{{ k.vacant }}</b>
+      <small>need assignment</small>
+      <i class="kpi__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2" /></svg></i>
+    </div>
+    <div class="kpi kpi--teal">
+      <span class="kpi__label">Acting / additional</span>
+      <b>{{ k.acting }}</b>
+      <small>temporary charge</small>
+      <i class="kpi__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3" /></svg></i>
+    </div>
+  </div>
+
+  <!-- Fill rate + role breakdown -->
+  <div class="grid-2">
+    <div class="card fill">
+      <h3>Team fill rate</h3>
+      <div class="donut" [style.--pct]="k.fillPct + '%'" role="img" [attr.aria-label]="k.fillPct + ' percent of positions filled'">
+        <div class="donut__in"><b>{{ k.fillPct }}%</b><span>filled</span></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot dot--ok"></i>Filled {{ k.filled }}</span>
+        <span><i class="dot"></i>Vacant {{ k.vacant }}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Positions by role</h3>
+      @for (r of s.roles; track r.key) {
+        <div class="role">
+          <div class="role__top">
+            <span>{{ r.label }}</span>
+            <span class="mut">{{ r.filled }} / {{ r.total }} filled</span>
+          </div>
+          <div class="bar"><i [style.width.%]="r.pct"></i></div>
+        </div>
+      }
+      <p class="mut note">Region setup: {{ k.setupDone }} of {{ k.regions }} regions have complete position mapping.</p>
+    </div>
+  </div>
+
+  <!-- Regions -->
+  <div class="section-head">
+    <h2>Region progress</h2>
+    <a routerLink="/geography">Manage geography →</a>
+  </div>
+
+  <div class="regions">
+    @for (r of s.regionRows; track r.id) {
+      <article class="card region">
+        <header>
+          <div>
+            <b>{{ r.name }}</b>
+            <span class="mut">{{ r.path }}</span>
+          </div>
+          <span class="chip" [class]="'chip chip--' + r.state">{{ stateLabel[r.state] }}</span>
+        </header>
+
+        <div class="bar"><i [style.width.%]="r.pct" [class.bar--warn]="r.state === 'pending'"></i></div>
+        <div class="region__pct mut">Position mapping {{ r.pct }}%</div>
+
+        <ul class="counts">
+          @for (c of r.counts; track c.label) {
+            <li><span>{{ c.label }}</span><b>{{ c.value }} / {{ c.limit }}</b></li>
+          }
+        </ul>
+
+        @if (r.pending.length) {
+          <p class="todo">Next: {{ r.pending[0] }}</p>
+        }
+
+        <a class="link" [routerLink]="r.state === 'pending' ? '/position' : '/team'">
+          {{ r.state === 'pending' ? 'Continue position mapping' : 'Open team mapping' }} →
+        </a>
+      </article>
+    } @empty {
+      <div class="card empty">
+        No regions for this division yet. Start in <a routerLink="/geography">Geography</a>: Zone → State → Region → HQ.
+      </div>
+    }
+  </div>
+
+  <!-- Vacancies + history -->
+  <div class="grid-2 grid-2--wide">
+    <div class="card">
+      <div class="section-head section-head--in">
+        <h3>Vacant positions</h3>
+        <span class="chip chip--pending">{{ s.vacancies.length }}</span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Position</th><th>Role</th><th>Region</th><th>Reports to</th></tr></thead>
+          <tbody>
+            @for (v of s.vacancies; track v.code) {
+              <tr>
+                <td><b>{{ v.code }}</b></td>
+                <td>{{ v.level }}</td>
+                <td>{{ v.region }}</td>
+                <td>{{ v.reportsTo }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">No vacancies. Every position is filled.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Recent team changes</h3>
+      <ul class="timeline">
+        @for (l of s.log; track $index) {
+          <li>
+            <i class="tl-dot"></i>
+            <div>
+              <b>{{ l.emp }} {{ l.name }}</b>
+              <span class="mut">{{ l.action }} · {{ l.code }}</span>
+              <small class="mut">{{ l.date }}</small>
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">No changes yet.</li>
+        }
+      </ul>
+    </div>
+  </div>
+</section>

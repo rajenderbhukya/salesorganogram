@@ -1,0 +1,44 @@
+<div #trigger class="sel" [class]="'sel sel--' + variant()" [class.is-open]="open()" [class.is-disabled]="disabled()"
+  tabindex="0" role="combobox" aria-haspopup="listbox" [attr.aria-expanded]="open()" [attr.aria-label]="ariaLabel() || null"
+  [attr.id]="inputId() || null" [attr.aria-disabled]="disabled()" (click)="toggle()" (keydown)="onKey($event)">
+
+  @if (open() && searchable()) {
+    <svg class="sel__lead" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" /></svg>
+    <input #searchEl class="sel__search" type="text" autocomplete="off" spellcheck="false"
+      [placeholder]="selected()?.label || placeholder()" [value]="query()"
+      (input)="onSearch($any($event.target).value)" (click)="$event.stopPropagation()" (keydown)="onKey($event)" />
+  } @else {
+    <svg class="sel__lead" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="selected()?.icon || icon()" /></svg>
+    <span class="sel__text" [class.is-ph]="!selected()">{{ selected()?.label || placeholder() }}</span>
+  }
+  <svg class="sel__chev" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="chevron" /></svg>
+</div>
+
+@if (open()) {
+  <div #panel class="sel-panel" role="listbox"
+    [style.left.px]="pos().left" [style.width.px]="pos().width"
+    [style.top.px]="pos().top ?? null" [style.bottom.px]="pos().bottom ?? null" [style.maxHeight.px]="pos().maxH">
+    @if (heading()) { <div class="sel-panel__head">{{ heading() }}</div> }
+
+    <div class="sel-panel__list">
+      @for (o of filtered(); track o.value; let i = $index) {
+        <div class="sel-opt" role="option" [attr.aria-selected]="o.value === current()"
+          [class.is-sel]="o.value === current()" [class.is-active]="i === active()"
+          (mouseenter)="active.set(i)" (mousedown)="$event.preventDefault()" (click)="pick(o)">
+          <span class="sel-opt__ic" [attr.data-tone]="o.tone || 'green'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="o.icon || icon()" /></svg>
+          </span>
+          <span class="sel-opt__tx">
+            <b>{{ o.label }}</b>
+            @if (o.sub) { <small>{{ o.sub }}</small> }
+          </span>
+          @if (o.value === current()) {
+            <svg class="sel-opt__ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          }
+        </div>
+      } @empty {
+        <div class="sel-panel__empty">No match found</div>
+      }
+    </div>
+  </div>
+}

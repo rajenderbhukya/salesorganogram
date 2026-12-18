@@ -1,0 +1,83 @@
+    <header class="topbar">
+      <div class="topbar__in">
+        <a class="brand" routerLink="/dashboard" aria-label="HRMS home">
+          <svg class="brand__logo" viewBox="0 0 64 64" aria-hidden="true">
+            <defs>
+              <linearGradient id="appGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#4F46E5" />
+                <stop offset="1" stop-color="#0EA5E9" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="14" fill="url(#appGrad)" />
+            <circle cx="32" cy="18" r="6" fill="#fff" />
+            <path d="M10 46 Q32 22 54 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+            <path d="M8 50 H56" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+          </svg>
+          <span class="brand__text"><b>HRMS</b><small>Sales Organogram</small></span>
+        </a>
+
+        <div class="topbar__right">
+          <label class="division">
+            <span>Division</span>
+            <app-select variant="pill" heading="Division" ariaLabel="Division" [icon]="divIcon" [options]="divisionOptions()"
+              [value]="dash.division()" (valueChange)="dash.setDivision($event)" />
+          </label>
+
+          <button type="button" class="profile-trigger" (click)="profileOpen.set(true)" aria-haspopup="dialog"
+            [attr.title]="'View profile'">
+            <span class="avatar">{{ emp().initial }}</span>
+            <span class="profile-meta">
+              <span class="profile-name">{{ emp().name || ('Employee ' + emp().id) }}</span>
+              <span class="profile-link">View profile</span>
+            </span>
+          </button>
+
+          <button type="button" class="logout" (click)="confirmLogout()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            <span>Sign Off</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="ios-tab-container" #tabNav aria-label="Main navigation">
+        <span class="ios-tab-slider" [class.ready]="slider().ready"
+          [style.width.px]="slider().width" [style.transform]="'translateX(' + slider().left + 'px)'"></span>
+
+        @for (t of tabs; track t.path; let i = $index) {
+          <a #tabEl class="ios-tab" [class.active]="activeIdx() === i" [routerLink]="t.path"
+            [attr.aria-current]="activeIdx() === i ? 'page' : null">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="t.icon" /></svg>
+            <span>{{ t.label }}</span>
+          </a>
+        }
+      </nav>
+    </header>
+
+
+@if (profileOpen()) {
+  <app-offcanvas heading="Employee Profile" subheading="Signed in account" [icon]="userIcon" (closed)="profileOpen.set(false)">
+    <div class="pf">
+      <div class="pf__head">
+        <span class="pf__avatar">{{ emp().initial }}</span>
+        <b>{{ emp().name || '—' }}</b>
+        <small>{{ emp().desg || 'Employee' }}</small>
+      </div>
+
+      <ul class="pf__rows">
+        @for (r of profileRows(); track r.label) {
+          <li>
+            <span class="pf__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="r.icon" /></svg></span>
+            <div><small>{{ r.label }}</small><b>{{ r.value }}</b></div>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div offcanvas-footer>
+      <button type="button" class="pf__out" (click)="confirmLogout()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+        Signing Off
+      </button>
+    </div>
+  </app-offcanvas>
+}

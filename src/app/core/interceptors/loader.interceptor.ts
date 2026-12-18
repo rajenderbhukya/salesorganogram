@@ -1,16 +1,11 @@
 import { HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { finalize } from 'rxjs';
 import { SpinnerService } from '../services/spinner.service';
-import { delay, finalize } from 'rxjs';
 
-export const loaderInterceptor: HttpInterceptorFn = (req: HttpRequest<any>, next: HttpHandlerFn) => {
-  const spinnerService = inject(SpinnerService);
-  const url = req.url;
-  spinnerService.show();
-  return next(req).pipe(
-    finalize(() => {
-      delay(2000);
-      spinnerService.hide();
-    }),
-  );
+/** Shows the global loader for every HTTP request. */
+export const loaderInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, next: HttpHandlerFn) => {
+  const spinner = inject(SpinnerService);
+  spinner.show();
+  return next(req).pipe(finalize(() => spinner.hide()));
 };

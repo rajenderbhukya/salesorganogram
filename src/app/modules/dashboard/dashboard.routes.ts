@@ -9,6 +9,5 @@ export const Routes: Route[] = [
     path: '',
     redirectTo: 'dashboard',
     pathMatch: 'full',
-  },
-  
+  } 
 ]

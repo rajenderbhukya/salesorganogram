@@ -1,0 +1,56 @@
+<app-offcanvas [heading]="heading" [subheading]="position ? position.code : 'Position not found'" [icon]="icon.users" (closed)="closed.emit()">
+
+  @if (!position) {
+    <div class="oc-alert oc-alert--err" role="alert">This position no longer exists. Close the panel and refresh the list.</div>
+  } @else {
+    <form id="team-panel-form" class="oc-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (!mappingDone) {
+        <div class="oc-alert oc-alert--warn">Position mapping for this region is not complete yet. Finish it in Position Mapping, then assign the team.</div>
+      }
+
+      <div class="oc-field">
+        <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.current" /></svg>Current holder</span>
+        <div class="oc-readonly">
+          @if (position.emp) { <span>{{ position.emp }} {{ position.name }} <small>· {{ position.charge }}</small></span> }
+          @else { <span class="ui-vac">Vacant</span> }
+          <small>{{ position.code }} · {{ position.level }} · {{ pos.geoName(position.region) }} · reports to {{ reportsTo() }}</small>
+        </div>
+      </div>
+
+      <app-oc-field label="Person already in the team" for="tp-pick" [icon]="icon.swap">
+        <app-select inputId="tp-pick" variant="oc" heading="Person already in the team" [icon]="icon.user" [options]="pickOptions"
+          placeholder="New person" formControlName="pick" (valueChange)="onPick($event)" />
+      </app-oc-field>
+
+      <div class="oc-grid">
+        <app-oc-field label="Employee code" for="tp-emp" required [icon]="icon.code" [control]="form.controls.emp"
+          [submitted]="submitted()" [error]="server.get('emp')">
+          <input id="tp-emp" class="oc-input" formControlName="emp" placeholder="e.g. E104" autocomplete="off" />
+        </app-oc-field>
+        <app-oc-field label="Display name" for="tp-name" required [icon]="icon.user" [control]="form.controls.name"
+          [submitted]="submitted()" [error]="server.get('name')">
+          <input id="tp-name" class="oc-input" formControlName="name" placeholder="e.g. Priya Nair" autocomplete="off" />
+        </app-oc-field>
+        <app-oc-field label="Charge type" for="tp-charge" [icon]="icon.limits">
+          <app-select inputId="tp-charge" variant="oc" heading="Charge type" [icon]="icon.limits" [options]="chargeOptions" formControlName="charge" />
+        </app-oc-field>
+        <app-oc-field label="Effective from" for="tp-from" required [icon]="icon.calendar" [control]="form.controls.from"
+          [submitted]="submitted()">
+          <input id="tp-from" class="oc-input" type="date" formControlName="from" />
+        </app-oc-field>
+        <small class="full ui-mut">A second Regular charge for the same person is saved as Additional charge.</small>
+      </div>
+    </form>
+  }
+
+  <div offcanvas-footer>
+    @if (position) {
+      <button type="submit" form="team-panel-form" class="oc-btn" [disabled]="!mappingDone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.check" /></svg>
+        {{ heading }}
+      </button>
+    } @else {
+      <button type="button" class="oc-btn" (click)="close()">Close</button>
+    }
+  </div>
+</app-offcanvas>

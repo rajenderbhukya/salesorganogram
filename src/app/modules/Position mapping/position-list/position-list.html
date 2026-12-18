@@ -1,1 +1,132 @@
-<p>position-list works!</p>
+<section class="ui-page">
+  <div class="ui-head ui-head--end">
+    @if (region()) {
+      <div class="ui-head__actions">
+        <button type="button" class="ui-btn" (click)="open({ level: 'RM', region: region() })">＋ Add RM position</button>
+      </div>
+    }
+  </div>
+
+
+  @if (!region()) {
+    <div class="ui-card ui-empty">No region yet for this division. Start in <a routerLink="/geography">Geography</a>: Zone → State → Region → HQ.</div>
+  } @else {
+    <div class="ui-card picker">
+      <div class="ui-field">
+        <label for="region">Region</label>
+        <app-select inputId="region" heading="Select region" [icon]="pinIcon" [options]="regionOptions()"
+          [value]="region()" (valueChange)="svc.setRegion($event)" />
+      </div>
+    </div>
+
+    <div class="ui-stats">
+      @for (s of stats(); track s.label) {
+        <div class="ui-stat" [class]="'ui-stat ui-stat--' + s.tone"><span>{{ s.label }}</span><b>{{ s.value }} <small>/ {{ s.limit ?? '∞' }}</small></b>
+          <i class="ui-stat__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="s.icon" /></svg></i></div>
+      }
+    </div>
+
+    <div class="ui-card">
+      <div class="ui-toolbar">
+        <b [class.ui-fil]="progress().done" [class.ui-vac]="!progress().done">Position mapping {{ progress().pct }}% complete</b>
+        @if (progress().done) { <a class="ui-btn ui-btn--sm" routerLink="/team">Go to Team Mapping →</a> }
+      </div>
+      <div class="ui-bar"><i [style.width.%]="progress().pct" [class.warn]="!progress().done"></i></div>
+      @if (!progress().done) {
+        <ul class="todo">
+          @for (m of progress().pending; track m) { <li>{{ m }}</li> }
+        </ul>
+      }
+    </div>
+
+    @for (n of tree(); track n.rm.id) {
+      <div class="ui-card ui-rm" [class.under-sr]="svc.position(n.rm.parent)?.region === region()">
+        <div class="ui-node">
+          <div class="ui-node__main">
+            <span class="ui-lvl">{{ n.rm.senior ? 'SR. RM' : 'RM' }}</span><b>{{ n.rm.code }}</b>
+            <span>{{ n.rm.title }}{{ n.rm.sub ? ' / ' + n.rm.sub : '' }}</span>
+            <span class="ui-mut">Primary HQ: {{ svc.geoName(n.rm.phq) }}</span>
+            <span class="ui-mut">{{ svc.chain(n.rm) }}</span>
+          </div>
+          <div class="ui-node__act">
+            <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="open({ id: n.rm.id })">Edit</button>
+            <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [class.is-armed]="armed() === n.rm.id" (click)="remove(n.rm.id)">{{ removeLabel(n.rm.id) }}</button>
+          </div>
+        </div>
+
+        @for (h of n.direct; track h.hq.id) {
+          <div class="ui-hq">
+            <div class="ui-hq__head">
+              <b>HQ · {{ h.hq.name }} <span class="ui-chip ui-chip--info">Direct to RM</span></b>
+              @if (!h.staff.length) {
+                <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="open({ level: 'PTSE', region: region(), parent: n.rm.id, hq: h.hq.id })">＋ Add PTSE / TSE</button>
+              }
+            </div>
+            @for (s of h.staff; track s.id) {
+              <div class="ui-node staff">
+                <div class="ui-node__main"><span class="ui-lvl ui-lvl--staff">{{ s.level }}</span><b>{{ s.code }}</b></div>
+                <div class="ui-node__act">
+                  <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="open({ id: s.id })">Edit</button>
+                  <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [class.is-armed]="armed() === s.id" (click)="remove(s.id)">{{ removeLabel(s.id) }}</button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        @for (a of n.ams; track a.am.id) {
+          <div class="ui-am">
+            <div class="ui-node">
+              <div class="ui-node__main">
+                <span class="ui-lvl ui-lvl--am">AM</span><b>{{ a.am.code }}</b>
+                <span class="ui-mut">Primary HQ: {{ svc.geoName(a.am.phq) }}</span>
+              </div>
+              <div class="ui-node__act">
+                <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="open({ id: a.am.id })">Edit</button>
+                <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [class.is-armed]="armed() === a.am.id" (click)="remove(a.am.id)">{{ removeLabel(a.am.id) }}</button>
+              </div>
+            </div>
+
+            @for (h of a.hqs; track h.hq.id) {
+              <div class="ui-hq">
+                <div class="ui-hq__head">
+                  <b>HQ · {{ h.hq.name }} @if (h.primary) { <span class="ui-chip ui-chip--info">AM primary</span> }</b>
+                  @if (!h.staff.length) {
+                    @if (h.primary && h.hq.reportsTo !== 'NONE') { <span class="ui-mut">Monitored by AM</span> }
+                    @if (h.hq.reportsTo === 'NONE') { <span class="ui-mut">No PTSE / TSE (RM → AM only)</span> }
+                    @else {
+                        <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="open({ level: 'PTSE', region: region(), parent: a.am.id, hq: h.hq.id })">＋ Add PTSE / TSE</button>
+                    }
+                  }
+                </div>
+                @for (s of h.staff; track s.id) {
+                  <div class="ui-node staff">
+                    <div class="ui-node__main"><span class="ui-lvl ui-lvl--staff">{{ s.level }}</span><b>{{ s.code }}</b>
+                      @if (s.parent === n.rm.id) { <span class="ui-chip ui-chip--info">Reports to RM</span> }
+                    </div>
+                    <div class="ui-node__act">
+                      <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="open({ id: s.id })">Edit</button>
+                      <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [class.is-armed]="armed() === s.id" (click)="remove(s.id)">{{ removeLabel(s.id) }}</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <p class="add-am">
+          <button type="button" class="ui-btn ui-btn--light ui-btn--sm" (click)="open({ level: 'AM', region: region(), parent: n.rm.id })">＋ Add AM with HQs</button>
+        </p>
+      </div>
+    } @empty {
+      <div class="ui-card ui-empty">
+        <b>Step 1:</b> add the RM position. <b>Step 2:</b> add AM positions and tick their HQs. <b>Step 3:</b> add one PTSE / TSE under each HQ.
+      </div>
+    }
+  }
+</section>
+
+@for (p of panels(); track p) {
+  <app-position-panel [state]="p" (closed)="closePanel()" />
+}
