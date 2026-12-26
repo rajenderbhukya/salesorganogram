@@ -35,46 +35,39 @@
       <div class="ui-stat ui-stat--purple"><span>Acting / additional</span><b>{{ stats().acting }}</b><i class="ui-stat__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3" /></svg></i></div>
     </div>
 
-    @for (n of tree(); track n.rm.id) {
-      <div class="ui-card ui-rm" [class.under-sr]="pos.position(n.rm.parent)?.region === region()">
-        <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ p: n.rm, cls: '' }" />
-
-        @for (h of n.direct; track h.hq.id) {
-          <div class="ui-hq">
-            <div class="ui-hq__head">
-              <b>HQ · {{ h.hq.name }} <span class="ui-chip ui-chip--info">Direct to RM</span></b>
-            </div>
-            @for (s of h.staff; track s.id) {
-              <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ p: s, cls: 'staff' }" />
-            }
-          </div>
-        }
-
-        @for (a of n.ams; track a.am.id) {
-          <div class="ui-am">
-            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ p: a.am, cls: 'am' }" />
-            @for (h of a.hqs; track h.hq.id) {
-              <div class="ui-hq">
-                <div class="ui-hq__head">
-                  <b>HQ · {{ h.hq.name }} @if (h.primary) { <span class="ui-chip ui-chip--info">AM primary</span> }</b>
-                  @if (!h.staff.length) { <span class="ui-mut">{{ h.primary ? 'Monitored by AM' : 'No PTSE / TSE position' }}</span> }
-                </div>
-                @for (s of h.staff; track s.id) {
-                  <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ p: s, cls: 'staff' }" />
-                }
-              </div>
-            }
-          </div>
-        }
+    @for (n of tree(); track n.p.id) {
+      <div class="ui-card ui-rm">
+        <ng-container [ngTemplateOutlet]="mgr" [ngTemplateOutletContext]="{ n: n }" />
       </div>
     } @empty {
       <div class="ui-card ui-empty">No positions in this region yet. Create them in <a routerLink="/position">Position Mapping</a> first.</div>
     }
 
+    <ng-template #mgr let-n="n">
+      <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ p: n.p, cls: n.p.level === 'AM' ? 'am' : '' }" />
+      @for (h of n.hqs; track h.hq.id) {
+        <div class="ui-hq">
+          <div class="ui-hq__head">
+            <b>HQ · {{ h.hq.name }}
+              @if (h.direct) { <span class="ui-chip ui-chip--info">Direct to RM</span> }
+              @if (h.primary) { <span class="ui-chip ui-chip--info">{{ n.p.senior ? 'Sr. AM' : 'AM' }} primary</span> }
+            </b>
+            @if (!h.staff.length) { <span class="ui-mut">{{ h.primary ? 'Monitored by AM' : 'No PTSE / TSE position' }}</span> }
+          </div>
+          @for (s of h.staff; track s.id) {
+            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ p: s, cls: 'staff' }" />
+          }
+        </div>
+      }
+      @for (c of n.children; track c.p.id) {
+        <div class="ui-am"><ng-container [ngTemplateOutlet]="mgr" [ngTemplateOutletContext]="{ n: c }" /></div>
+      }
+    </ng-template>
+
     <ng-template #row let-p="p" let-cls="cls">
       <div class="ui-node">
         <div class="ui-node__main">
-          <span class="ui-lvl" [class.ui-lvl--am]="cls === 'am'" [class.ui-lvl--staff]="cls === 'staff'">{{ p.senior ? 'SR. RM' : p.level }}</span>
+          <span class="ui-lvl" [class.ui-lvl--am]="cls === 'am'" [class.ui-lvl--staff]="cls === 'staff'">{{ p.senior ? 'SR. ' : '' }}{{ p.level }}</span>
           <b>{{ p.code }}</b>
           @if (p.emp) {
             <span class="ui-fil">{{ p.emp }} {{ p.name }}</span>

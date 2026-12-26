@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { FieldError } from '../../core/modals/field-error';
 import { CoreService } from '../../core/services/core.services';
 import type { BossMap } from '../Org hierarchy/org-hierarchy';
-import { DashboardService, GeoItem, kind, uid } from '../dashboard/dashboard.service';
+import { DashboardService, GeoItem, MAX_PER_HQ, Db, kindOf, nextCodes, uid } from '../dashboard/dashboard.service';
 
 export type GeoType = GeoItem['type'];
 export type SizeKey = 'rm' | 'am' | 'rep' | 'hqs';
@@ -13,13 +13,14 @@ export const GEO_PARENT: Record<GeoType, GeoType | ''> = { zone: '', state: 'zon
 
 export interface GeoDraft {
   id?: string; type: GeoType; up: string; code: string; name: string; desc: string; sap: string;
-  rm: number | null; am: number | null; rep: number | null;
-  reportsTo: 'RM' | 'AM' | 'NONE';
+  rm: number | null; am: number | null;
   mgr: string;
+  /** HQ only: PTSE positions fixed to it */
+  ptse?: number;
   /** reporting lines edited in the hierarchy: employee id -> new boss id */
   bosses: BossMap;
 }
-export interface HqRow { code: string; name: string; sap: string; desc: string; reportsTo: 'RM' | 'AM' | 'NONE'; }
+export interface HqRow { code: string; name: string; sap: string; desc: string; ptse: string; }
 
 const clean = (v: string) => v.trim().toUpperCase().replace(/\s+/g, '_');
 
@@ -51,7 +52,7 @@ export class GeographyService {
     const db = this.store.data();
     return k === 'hqs'
       ? db.geo.filter(x => x.type === 'hq' && x.up === regionId).length
-      : db.pos.filter(p => p.region === regionId && kind(p.level) === k).length;
+      : db.pos.filter(p => p.region === regionId && kindOf(p) === k).length;
   }
 
   /** Reason a record cannot be removed, or '' when it is free. */
@@ -59,16 +60,38 @@ export class GeographyService {
     const db = this.store.data();
     if (db.geo.some(x => x.up === g.id)) return 'Has child records';
     if (g.type === 'region' && db.pos.some(p => p.region === g.id)) return 'Used in position mapping';
-    if (g.type === 'hq' && db.pos.some(p => p.hq === g.id || p.phq === g.id || p.hqs?.includes(g.id))) return 'Used in position mapping';
+    if (g.type === 'hq' && db.pos.some(p => p.phq === g.id || (p.hq === g.id && (p.emp || p.parent)))) return 'Used in position mapping';
     return '';
   }
 
-  private hqLeft(regionId: string): number {
-    const r = this.get(regionId);
-    return r?.hqs == null ? Infinity : r.hqs - this.count(regionId, 'hqs');
+  staffCount(hqId: string): number { return this.store.data().pos.filter(p => p.hq === hqId).length; }
+
+  /** why an HQ cannot have `want` PTSE positions, or '' */
+  private ptseProblem(hqId: string | undefined, want: number): string {
+    if (!Number.isInteger(want) || want < 0 || want > MAX_PER_HQ) return `Enter 0 to ${MAX_PER_HQ}`;
+    const have = hqId ? this.store.data().pos.filter(p => p.hq === hqId) : [];
+    const filled = have.filter(p => p.emp).length;
+    return want < filled ? `${filled} position(s) have a person, so the count cannot be lower` : '';
   }
 
-  hqsLeft(regionId: string): number { return this.hqLeft(regionId); }
+  /** create or remove (vacant, unlinked first) PTSE positions until the HQ has `want` */
+  private setStaff(db: Db, div: string, region: string, hq: string, want: number) {
+    const have = db.pos.filter(p => p.hq === hq);
+    have.filter(p => p.region !== region).forEach(p => {
+      p.region = region;
+      p.code = nextCodes(db, div, 'PTSE', region, 1)[0];
+    });
+    if (want > have.length) {
+      nextCodes(db, div, 'PTSE', region, want - have.length).forEach(code => db.pos.push({
+        id: uid(), div, region, level: 'PTSE', code, hq, parent: '', emp: '', name: '', charge: 'Regular', from: '',
+      }));
+    } else {
+      const drop = have.filter(p => !p.emp)
+        .sort((a, b) => Number(!!a.parent) - Number(!!b.parent) || b.code.localeCompare(a.code, undefined, { numeric: true }))
+        .slice(0, have.length - want).map(p => p.id);
+      db.pos = db.pos.filter(p => !drop.includes(p.id));
+    }
+  }
 
   save(d: GeoDraft): FieldError | null {
     const div = this.store.division();
@@ -78,7 +101,7 @@ export class GeographyService {
 
     if (!code) return { field: 'code', message: 'Code is required' };
     if (!name) return { field: 'name', message: 'Name is required' };
-    if (d.type === 'zone' && !d.mgr) return { field: 'mgr', message: 'Select the ZM / SM / DM of this zone' };
+    if (d.type === 'region' && !d.mgr) return { field: 'mgr', message: 'Select the ZM / SM / DM of this region' };
     if (parentType && !d.up) return { field: 'up', message: `Select a ${GEO_LABEL[parentType as GeoType]}` };
     if (this.store.data().geo.some(y => y.id !== d.id && y.div === div && y.type === d.type && y.code === code)) {
       return { field: 'code', message: `Code ${code} already exists` };
@@ -86,54 +109,40 @@ export class GeographyService {
 
     if (d.type === 'hq' && (!old || old.up !== d.up)) {
       if (old && this.usage(old)) return { field: 'up', message: 'This HQ is in use, so its region cannot change' };
-      if (this.hqLeft(d.up) < 1) return { field: 'up', message: 'HQ limit reached for this region' };
     }
 
     if (d.type === 'region') {
-      const sizes: [SizeKey, number | null, string][] = [['rm', d.rm, 'RM'], ['am', d.am, 'AM'], ['rep', d.rep, 'TSE / PTSE']];
+      if (d.rm === 0 && d.am === 0) return { field: 'rm', message: 'A region needs at least one manager level' };
+      const sizes: [SizeKey, number | null, string][] = [
+        ['rm', d.rm, 'RM'], ['am', d.am, 'AM'],
+      ];
       for (const [k, v, label] of sizes) {
         if (v != null && v < 0) return { field: k, message: `${label} limit cannot be negative` };
-        if (old && v != null && this.count(old.id, k === 'rep' ? 'rep' : k) > v) {
+        if (old && v != null && this.count(old.id, k) > v) {
           return { field: k, message: `${label} limit cannot be lower than the ${this.count(old.id, k)} already created` };
         }
       }
-      if (old && d.rep != null && this.count(old.id, 'hqs') > d.rep) {
-        return { field: 'rep', message: `HQ count cannot be lower than the ${this.count(old.id, 'hqs')} HQs already created` };
-      }
     }
 
-    if (d.type === 'hq' && d.reportsTo === 'NONE' && this.store.data().pos.some(p => p.hq === old?.id)) {
-      return { field: 'reportsTo', message: 'Remove the PTSE / TSE position of this HQ first' };
-    }
-
-    if (d.type === 'hq' && d.reportsTo !== 'RM' && this.store.data().pos.some(p => p.hq === old?.id)
-      && !this.store.data().pos.some(p => p.level === 'AM' && p.hqs?.includes(old?.id ?? ''))) {
-      return { field: 'reportsTo', message: 'Link this HQ to an AM, or remove its PTSE / TSE, first' };
-    }
-
-    const holder = this.store.data().pos.find(p => p.level === 'AM' && p.hqs?.includes(old?.id ?? ''));
-    if (d.type === 'hq' && d.reportsTo === 'RM' && holder && holder.phq === old?.id) {
-      return { field: 'reportsTo', message: `This is the primary HQ of ${holder.code}. Change that AM's primary HQ first` };
+    if (d.type === 'hq') {
+      const problem = this.ptseProblem(old?.id, d.ptse ?? 0);
+      if (problem) return { field: 'ptse', message: problem };
     }
 
     this.store.commit(db => {
       const fields: Partial<GeoItem> = { code, name, up: d.up, desc: d.desc.trim() };
-      if (d.type === 'zone') {
+      if (d.type === 'region') {
         fields.mgr = d.mgr;
         db.boss = { ...db.boss, ...d.bosses };
       }
-      if (d.type === 'hq') Object.assign(fields, { sap: d.sap.trim(), reportsTo: d.reportsTo });
-      if (d.type === 'region') Object.assign(fields, { rm: d.rm, am: d.am, rep: d.rep, hqs: d.rep });
+      if (d.type === 'hq') Object.assign(fields, { sap: d.sap.trim() });
+      if (d.type === 'region') Object.assign(fields, { rm: d.rm, am: d.am });
       const target = old ? db.geo.find(x => x.id === old.id) : undefined;
       if (target) Object.assign(target, fields);
-      // move an existing PTSE / TSE of this HQ to the newly chosen manager
-      const am = db.pos.find(p => p.level === 'AM' && p.hqs?.includes(old?.id ?? ''));
-      if (d.type === 'hq' && am) {
-        db.pos.filter(p => p.hq === old?.id).forEach(p => p.parent = d.reportsTo === 'RM' ? am.parent : am.id);
-        if (d.reportsTo === 'RM') am.hqs = am.hqs?.filter(id => id !== old?.id);
-      }
       // add only when creating; editing must not push a second copy
-      if (!target) db.geo.push({ id: uid(), div, type: d.type, up: '', desc: '', sap: '', ...fields } as GeoItem);
+      const id = old?.id ?? uid();
+      if (!target) db.geo.push({ id, div, type: d.type, up: '', desc: '', sap: '', ...fields } as GeoItem);
+      if (d.type === 'hq') this.setStaff(db, div, d.up, id, d.ptse ?? 0);
     });
     this.core.success(`${GEO_LABEL[d.type]} ${old ? 'updated' : 'created'}: ${name}`);
     return null;
@@ -145,9 +154,6 @@ export class GeographyService {
     const filled = rows.filter(r => r.code.trim() || r.name.trim() || r.sap.trim() || r.desc.trim());
     if (!up) return { field: 'up', message: 'Select a region' };
     if (!filled.length) return { field: 'code', row: 0, message: 'Enter at least one HQ' };
-    if (filled.length > this.hqLeft(up)) {
-      return { field: 'up', message: `Only ${this.hqLeft(up)} more HQ(s) allowed for this region` };
-    }
 
     const codes = this.list('hq').map(h => h.code);
     for (const [i, r] of filled.entries()) {
@@ -157,20 +163,24 @@ export class GeographyService {
       if (!r.name.trim()) return { field: 'name', row, message: 'Name is required' };
       if (codes.includes(c)) return { field: 'code', row, message: `Code ${c} already exists` };
       codes.push(c);
+      const problem = this.ptseProblem(undefined, Number(r.ptse));
+      if (problem) return { field: 'ptse', row, message: problem };
     }
     this.store.commit(db => {
-      filled.forEach(r => db.geo.push({
-        id: uid(), div, type: 'hq', up, code: clean(r.code), name: r.name.trim(), sap: r.sap.trim(), desc: r.desc.trim(), reportsTo: r.reportsTo,
-      }));
+      filled.forEach(r => {
+        const id = uid();
+        db.geo.push({ id, div, type: 'hq', up, code: clean(r.code), name: r.name.trim(), sap: r.sap.trim(), desc: r.desc.trim() });
+        this.setStaff(db, div, up, id, Number(r.ptse));
+      });
     });
-    this.core.success(`${filled.length} HQ${filled.length > 1 ? 's' : ''} created`);
+    this.core.success(`${filled.length} HQ${filled.length > 1 ? 's' : ''} created in ${this.name(up)}`);
     return null;
   }
 
   remove(id: string): boolean {
     const g = this.get(id);
     if (!g || this.usage(g)) return false;
-    this.store.commit(db => { db.geo = db.geo.filter(x => x.id !== id); });
+    this.store.commit(db => { db.geo = db.geo.filter(x => x.id !== id); db.pos = db.pos.filter(p => p.hq !== id); });
     this.core.success(`${GEO_LABEL[g.type]} removed: ${g.name}`);
     return true;
   }

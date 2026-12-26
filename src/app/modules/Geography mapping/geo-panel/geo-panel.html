@@ -26,7 +26,14 @@
         </div>
       }
 
-      @if (type === 'zone') {
+      @if (parentType) {
+        <app-oc-field [label]="label[parentType || 'zone']" for="gp-up" required [icon]="icon.place"
+          [control]="form.controls.up" [submitted]="submitted()" [error]="server.get('up')">
+          <app-select inputId="gp-up" variant="oc" [heading]="label[parentType || 'zone']" [placeholder]="'Select ' + label[parentType || 'zone']" [icon]="icon.place" [options]="parentOptions()" formControlName="up" />
+        </app-oc-field>
+      }
+
+      @if (type === 'region') {
         <app-oc-field label="Zone manager (ZM / SM / DM)" for="gp-mgr" required [icon]="icon.user"
           [control]="form.controls.mgr" [submitted]="submitted()" [error]="server.get('mgr')">
           <app-select inputId="gp-mgr" variant="oc" heading="Search existing person" placeholder="Search ZM / SM / DM"
@@ -91,14 +98,6 @@
         }
       }
 
-      @if (parentType) {
-        <app-oc-field [label]="label[parentType || 'zone']" for="gp-up" required [icon]="icon.place"
-          [control]="form.controls.up" [submitted]="submitted()" [error]="server.get('up')"
-          [hint]="bulk ? (unlimited ? 'No HQ limit for this region.' : hqsLeft() + ' more HQ(s) allowed in this region.') : ''">
-          <app-select inputId="gp-up" variant="oc" [heading]="label[parentType || 'zone']" [icon]="icon.place" [options]="parentOptions()" formControlName="up" />
-        </app-oc-field>
-      }
-
       @if (!bulk) {
         <div class="oc-grid">
           <app-oc-field label="Code" for="gp-code" required [icon]="icon.code" [control]="form.controls.code"
@@ -117,9 +116,8 @@
           }
 
           @if (type === 'hq') {
-            <app-oc-field class="full" label="PTSE / TSE reports to" for="gp-reports" [icon]="icon.up" [error]="server.get('reportsTo')">
-              <app-select inputId="gp-reports" variant="oc" heading="Reports to" [icon]="icon.up" [options]="reportOptions"
-                formControlName="reportsTo" />
+            <app-oc-field class="full" label="No. of PTSE positions" for="gp-ptse" [error]="server.get('ptse')">
+              <input id="gp-ptse" class="oc-input" type="text" inputmode="numeric" autocomplete="off" appDigits formControlName="ptse" placeholder="0" />
             </app-oc-field>
           }
 
@@ -129,18 +127,17 @@
         </div>
 
         @if (type === 'region') {
-          <div class="oc-section"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.limits" /></svg>Position limits <small>(blank = no limit)</small></div>
+          <div class="oc-section"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.limits" /></svg>Position limits <small>(blank = no limit, 0 = none)</small></div>
           <div class="oc-grid">
-            <app-oc-field label="RM positions" for="gp-rm" [control]="form.controls.rm" [submitted]="submitted()" [error]="server.get('rm')">
-              <input id="gp-rm" class="oc-input" type="text" inputmode="numeric" autocomplete="off" appDigits formControlName="rm" />
-            </app-oc-field>
-            <app-oc-field label="AM positions" for="gp-am" [control]="form.controls.am" [submitted]="submitted()" [error]="server.get('am')">
-              <input id="gp-am" class="oc-input" type="text" inputmode="numeric" autocomplete="off" appDigits formControlName="am" />
-            </app-oc-field>
-            <app-oc-field class="full" label="HQ count" for="gp-rep" [control]="form.controls.rep"
-              [submitted]="submitted()" [error]="server.get('rep')" [hint]="repHint()">
-              <input id="gp-rep" class="oc-input" type="text" inputmode="numeric" autocomplete="off" appDigits formControlName="rep" />
-            </app-oc-field>
+            @for (l of levels; track l.key) {
+              <app-oc-field [label]="l.name + ' positions'" [for]="'gp-' + l.key" [control]="form.controls[l.key]" [submitted]="submitted()" [error]="server.get(l.key)">
+                <input [id]="'gp-' + l.key" class="oc-input" type="text" inputmode="numeric" autocomplete="off" appDigits [formControlName]="l.key" placeholder="No limit" />
+              </app-oc-field>
+            }
+          </div>
+          <div class="chain" aria-live="polite">
+            <span>Reporting chain</span>
+            <ol>@for (c of chainPreview(); track c) { <li>{{ c }}</li> }</ol>
           </div>
         }
       } @else {
@@ -166,9 +163,8 @@
                 <app-oc-field>
                   <input class="oc-input" aria-label="Description" placeholder="Description" [value]="r.desc" (input)="setRow($index, 'desc', $any($event.target).value)" />
                 </app-oc-field>
-                <app-oc-field class="full" label="PTSE / TSE reports to">
-                  <app-select variant="oc" heading="Reports to" [icon]="icon.up" [options]="reportOptions"
-                    [value]="r.reportsTo" (valueChange)="setRow($index, 'reportsTo', $event)" />
+                <app-oc-field class="full" [error]="server.get($index + '.ptse')">
+                  <input class="oc-input" inputmode="numeric" aria-label="No. of PTSE positions" placeholder="No. of PTSE positions" [value]="r.ptse" (input)="setRow($index, 'ptse', $any($event.target).value)" />
                 </app-oc-field>
               </div>
             </div>

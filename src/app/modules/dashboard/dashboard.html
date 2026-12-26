@@ -98,7 +98,7 @@
 
         <ul class="counts">
           @for (c of r.counts; track c.label) {
-            <li><span>{{ c.label }}</span><b>{{ c.value }} / {{ c.limit }}</b></li>
+            <li><span>{{ c.label }}</span><b>{{ c.value }}{{ c.limit ? ' / ' + c.limit : '' }}</b></li>
           }
         </ul>
 

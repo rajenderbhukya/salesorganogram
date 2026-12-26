@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { DashboardService } from '../../dashboard/dashboard.service';
 import { PositionService } from '../position.service';
@@ -7,7 +8,7 @@ import { PositionPanel, PositionPanelState } from '../position-panel/position-pa
 
 @Component({
   selector: 'app-position-list',
-  imports: [RouterLink, PositionPanel, AppSelect],
+  imports: [NgTemplateOutlet, RouterLink, PositionPanel, AppSelect],
   templateUrl: './position-list.html',
   styleUrl: './position-list.scss',
 })
@@ -29,6 +30,7 @@ export class PositionList {
   readonly info = computed(() => this.svc.region(this.region()));
   readonly progress = computed(() => this.svc.progress(this.region()));
   readonly tree = computed(() => this.svc.tree(this.region()));
+  readonly unlinked = computed(() => this.svc.staffOf(this.region()).filter(s => !s.parent));
   readonly stats = computed(() => {
     const r = this.region();
     return [
@@ -36,7 +38,8 @@ export class PositionList {
       { label: 'AM', key: 'am' as const, tone: 'purple', icon: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' },
       { label: 'TSE / PTSE', key: 'rep' as const, tone: 'teal', icon: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' },
       { label: 'HQs', key: 'hqs' as const, tone: 'green', icon: 'M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' },
-    ].map(s => ({ label: s.label, tone: s.tone, icon: s.icon, value: this.svc.count(r, s.key), limit: this.svc.limit(r, s.key) }));
+    ].map(s => ({ label: s.label, tone: s.tone, icon: s.icon, value: this.svc.count(r, s.key), limit: this.svc.limit(r, s.key) }))
+      .filter(s => s.value > 0 || s.limit !== 0);
   });
 
   readonly pinIcon = 'M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';

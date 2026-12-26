@@ -83,13 +83,13 @@
 
       <form [formGroup]="loginForm" (ngSubmit)="login()" novalidate>
         <div class="field">
-          <label for="userName">Employee ID <sup>*</sup></label>
-          <input id="userName" type="text" inputmode="numeric" autocomplete="username" maxlength="7"
-            formControlName="userName" (input)="digitsOnly($event)" />
-          @if (f.userName.touched && f.userName.invalid) {
+          <label for="empCode">Employee ID <sup>*</sup></label>
+          <input id="empCode" type="text" inputmode="numeric" autocomplete="empCode" maxlength="7"
+            formControlName="empCode" (input)="digitsOnly($event)" />
+          @if (f.empCode.touched && f.empCode.invalid) {
             <div class="error">
-              @if (f.userName.errors?.['required']) { <div>Employee ID is required</div> }
-              @if (f.userName.errors?.['minlength']) { <div>Employee ID should be a minimum of 5 digits</div> }
+              @if (f.empCode.errors?.['required']) { <div>Employee ID is required</div> }
+              @if (f.empCode.errors?.['minlength']) { <div>Employee ID should be a minimum of 5 digits</div> }
             </div>
           }
         </div>

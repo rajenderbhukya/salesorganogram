@@ -37,7 +37,7 @@ export class Login implements OnInit {
   readonly capsOn = signal(false);
 
   readonly loginForm = this.fb.nonNullable.group({
-    userName: ['', [Validators.required, Validators.minLength(5), Validators.pattern(/^[0-9]*$/)]],
+    empCode: ['', [Validators.required, Validators.minLength(5), Validators.pattern(/^[0-9]*$/)]],
     password: ['', [Validators.required, Validators.minLength(6), cannotContainSpace]],
     rememberMe: [true],
   });
@@ -48,7 +48,7 @@ export class Login implements OnInit {
     // Pre-fill the Employee ID if "Remember me" was ticked last time (ID only, never the password).
     try {
       const saved = localStorage.getItem(REMEMBER_KEY);
-      if (saved) this.loginForm.patchValue({ userName: saved });
+      if (saved) this.loginForm.patchValue({ empCode: saved });
     } catch { /* storage unavailable */ }
   }
 
@@ -63,7 +63,7 @@ export class Login implements OnInit {
     const cleaned = el.value.replace(/\D/g, '');
     if (cleaned !== el.value) {
       el.value = cleaned;
-      this.f.userName.setValue(cleaned);
+      this.f.empCode.setValue(cleaned);
     }
   }
 
@@ -109,7 +109,7 @@ export class Login implements OnInit {
     this.loginForm.markAllAsTouched();
     if (this.loginForm.invalid || this.isLoading()) return;
 
-    const { userName, password, rememberMe } = this.loginForm.getRawValue();
+    const { empCode, password, rememberMe } = this.loginForm.getRawValue();
     this.errorMessage.set(null);
     this.isLoading.set(true);
 
@@ -117,7 +117,7 @@ export class Login implements OnInit {
     ['accessToken', 'expiryTime', 'userData', 'employeeAccess'].forEach((k) => localStorage.removeItem(k));
 
     this.authService
-      .Login({ userName, password, application: this.getDeviceType() })
+      .loginPro({ empCode, password, application: this.getDeviceType() })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: (res: any) => {
@@ -137,7 +137,7 @@ export class Login implements OnInit {
           }
 
           try {
-            if (rememberMe) localStorage.setItem(REMEMBER_KEY, userName);
+            if (rememberMe) localStorage.setItem(REMEMBER_KEY, empCode);
             else localStorage.removeItem(REMEMBER_KEY);
           } catch { /* ignore */ }
 

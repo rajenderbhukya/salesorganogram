@@ -10,12 +10,6 @@
           <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.place" /></svg>Region</span>
           <div class="oc-readonly">{{ regionName() }}</div>
         </div>
-        @if (!isRm) {
-          <div class="oc-field" [class.full]="!staff">
-            <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.up" /></svg>Reports to</span>
-            <div class="oc-readonly">{{ reportsTo() }}</div>
-          </div>
-        }
         @if (staff) {
           <div class="oc-field">
             <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.current" /></svg>HQ</span>
@@ -25,6 +19,10 @@
       </div>
 
       @if (staff) {
+        <app-oc-field label="PTSE / TSE reports to" for="pp-to" [icon]="icon.up" [error]="server.get('form')">
+          <app-select inputId="pp-to" variant="oc" heading="Reports to" [icon]="icon.up" [options]="staffBossOptions()"
+            [value]="parent" (valueChange)="setParent($event)" />
+        </app-oc-field>
         <app-oc-field label="Designation" for="pp-level" [icon]="icon.user">
           <app-select inputId="pp-level" variant="oc" heading="Designation" [icon]="icon.user" [options]="designationOptions"
             [value]="level()" (valueChange)="level.set($event)" />
@@ -36,21 +34,60 @@
         <input id="pp-code" class="oc-input" formControlName="code" [placeholder]="editing ? '' : hint()" autocomplete="off" />
       </app-oc-field>
 
-      @if (isRm) {
+      @if (!staff) {
         <div class="oc-grid">
           <app-oc-field label="Role" for="pp-senior" [icon]="icon.user" [error]="server.get('senior')">
-            <app-select inputId="pp-senior" variant="oc" heading="Role" [icon]="icon.user" [options]="rmRoleOptions" formControlName="senior" />
+            <app-select inputId="pp-senior" variant="oc" heading="Role" [icon]="icon.user" [options]="roleOptions()" formControlName="senior" />
           </app-oc-field>
-          @if (isSenior) {
+          @if (isRm && isSenior) {
             <div class="oc-field">
               <span class="oc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.up" /></svg>Reports to</span>
               <div class="oc-readonly">{{ svc.zoneManager(region) }}</div>
             </div>
           } @else {
             <app-oc-field label="Reports to" for="pp-boss" [icon]="icon.up" [error]="server.get('parent')">
-              <app-select inputId="pp-boss" variant="oc" heading="Reports to" [icon]="icon.up" [options]="bossOptions()" formControlName="boss" />
+              <app-select inputId="pp-boss" variant="oc" heading="Reports to" [icon]="icon.up"
+                [options]="isRm ? bossOptions() : amBossOptions()" formControlName="boss" />
             </app-oc-field>
           }
+        </div>
+      }
+
+      @if (!staff && isSenior) {
+        <app-oc-field [label]="'Does this Sr. ' + level() + ' have ' + level() + 's under it?'" for="pp-team" required [icon]="icon.user" [error]="server.get('team')">
+          <app-select inputId="pp-team" variant="oc" heading="Select" placeholder="Yes or No" [icon]="icon.user" [options]="teamOptions"
+            [value]="team()" (valueChange)="setTeam($event)" />
+        </app-oc-field>
+        @if (team() === 'Y') {
+          @if (isRm) {
+            <app-oc-field label="Regions under this Sr. RM" [icon]="icon.place" hint="Regions of the same state.">
+              <div class="ui-checks">
+                @for (r of regionChecks(); track r.id) {
+                  <label [class.on]="r.on">
+                    <input type="checkbox" [checked]="r.on" [disabled]="r.forced" (change)="toggleRegion(r.id, $any($event.target).checked)" />
+                    {{ r.text }}
+                  </label>
+                }
+              </div>
+            </app-oc-field>
+          }
+          <app-oc-field [label]="level() + ' positions under it'" [icon]="icon.limits" hint="Tick existing ones, or add them later from the list.">
+            <div class="ui-checks">
+              @for (c of subChecks(); track c.id) {
+                <label [class.on]="c.on" [class.off]="c.off">
+                  <input type="checkbox" [checked]="c.on" [disabled]="c.off" (change)="toggleSub(c.id, $any($event.target).checked)" />
+                  {{ c.text }}
+                </label>
+              } @empty {
+                <span class="ui-mut">No {{ level() }} position yet.</span>
+              }
+            </div>
+          </app-oc-field>
+        }
+      }
+
+      @if (isRm) {
+        <div class="oc-grid">
           <app-oc-field label="Title" for="pp-title" required [icon]="icon.name" [control]="form.controls.title"
             [submitted]="submitted()" [error]="server.get('title')">
             <input id="pp-title" class="oc-input" formControlName="title" placeholder="e.g. Healion MUM" autocomplete="off" />
@@ -69,17 +106,17 @@
         </app-oc-field>
       }
 
-      @if (isAm) {
-        <app-oc-field label="Other HQs under this AM" [icon]="icon.limits" [error]="server.get('others')"
-          hint="Optional. An HQ already linked to another AM is disabled.">
+      @if (isRm || isAm) {
+        <app-oc-field [label]="isAm ? 'PTSE positions under this AM' : 'PTSE positions direct to this RM'" [icon]="icon.limits"
+          hint="Tick to link. Positions linked to someone else are disabled.">
           <div class="ui-checks">
             @for (c of checks(); track c.id) {
               <label [class.on]="c.on" [class.off]="c.off">
-                <input type="checkbox" [checked]="c.on" [disabled]="c.off || c.forced" (change)="toggle(c.id, $any($event.target).checked)" />
-                {{ c.text }}{{ c.forced ? ' (primary)' : '' }}
+                <input type="checkbox" [checked]="c.on" [disabled]="c.off" (change)="toggle(c.id, $any($event.target).checked)" />
+                {{ c.text }}
               </label>
             } @empty {
-              <span class="ui-mut">No HQ in this region. Add HQs in Geography first.</span>
+              <span class="ui-mut">No PTSE positions yet. Set the number on the HQ in Geography.</span>
             }
           </div>
         </app-oc-field>

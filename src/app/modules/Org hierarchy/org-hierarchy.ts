@@ -11,6 +11,7 @@ export const ZONE_MANAGER_DESGS = ['ZM', 'SM', 'DM'];
 export const EMPLOYEES: OrgEmployee[] = [
   { id: 'E001', name: 'Suresh Reddy', desg: 'MD', reportsTo: '' },
   { id: 'E002', name: 'Priya Nair', desg: 'VP', reportsTo: 'E001' },
+  { id: '103578', name: 'Mohd Zahid Mohd Sadique', desg: 'DM', reportsTo: 'E002' },
   { id: 'E010', name: 'Arjun Rao', desg: 'ZM', reportsTo: 'E002' },
   { id: 'E011', name: 'Farah Khan', desg: 'SM', reportsTo: 'E002' },
   { id: 'E012', name: 'Vikram Singh', desg: 'DM', reportsTo: 'E002' },
@@ -30,7 +31,7 @@ export function chainOf(id: string, changed: BossMap = {}): OrgEmployee[] {
   return out;
 }
 
-export const levelName = (p: PositionItem) => (p.senior ? 'SR. RM' : p.level);
+export const levelName = (p: PositionItem) => (p.senior ? `SR. ${p.level}` : p.level);
 
 export function zoneOf(geo: GeoItem[], regionId: string): GeoItem | undefined {
   const up = (id?: string) => geo.find(g => g.id === id);
@@ -39,6 +40,6 @@ export function zoneOf(geo: GeoItem[], regionId: string): GeoItem | undefined {
 
 /** who a position with no parent position reports to */
 export function zoneManagerLabel(geo: GeoItem[], regionId: string): string {
-  const m = employee(zoneOf(geo, regionId)?.mgr);
+  const m = employee(geo.find(g => g.id === regionId)?.mgr ?? zoneOf(geo, regionId)?.mgr);
   return m ? `${m.desg} ${m.name}` : 'ZM / SM / DM';
 }

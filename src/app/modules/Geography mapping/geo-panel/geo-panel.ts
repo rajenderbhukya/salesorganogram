@@ -12,14 +12,14 @@ import {
   CODE_PATTERN, CODE_PATTERN_MSG, ServerErrors, clearOnEdit, focusFirstInvalid, notBlank, reportError,
 } from '../../../shared/forms/form-errors';
 import { DigitsInput } from '../../../shared/forms/digits-input';
-import { BossMap, EMPLOYEES, OrgEmployee, ZONE_MANAGER_DESGS, bossOf, chainOf, employee } from '../../Org hierarchy/org-hierarchy';
+import { BossMap, EMPLOYEES, OrgEmployee, ZONE_MANAGER_DESGS, bossOf, chainOf, employee, zoneOf } from '../../Org hierarchy/org-hierarchy';
 import { DashboardService, GeoItem } from '../../dashboard/dashboard.service';
 import { GEO_LABEL, GEO_PARENT, GeoType, GeographyService, HqRow } from '../geography.service';
 
 /** What the list asks the panel to open: add (no id) or edit (id) a record of `type`. */
 export interface GeoPanelState { type: GeoType; id?: string; }
 
-const blankRow = (): HqRow => ({ code: '', name: '', sap: '', desc: '', reportsTo: 'AM' });
+const blankRow = (): HqRow => ({ code: '', name: '', sap: '', desc: '', ptse: '' });
 
 @Component({
   selector: 'app-geo-panel',
@@ -60,14 +60,7 @@ export class GeoPanel implements OnInit {
   readonly submitted = signal(false);
   readonly rows = signal<HqRow[]>([blankRow()]);
 
-  readonly reportOptions: SelectOption[] = [
-    { value: 'AM', label: 'AM (RM → AM → PTSE)' },
-    { value: 'RM', label: 'RM (PTSE direct to RM)' },
-    { value: 'NONE', label: 'No PTSE / TSE (RM → AM only)' },
-  ];
-
   readonly form = this.fb.group({
-    reportsTo: this.fb.nonNullable.control<'RM' | 'AM' | 'NONE'>('AM'),
     up: this.fb.nonNullable.control(''),
     mgr: this.fb.nonNullable.control(''),
     code: this.fb.nonNullable.control('', [notBlank, Validators.pattern(CODE_PATTERN)]),
@@ -76,8 +69,18 @@ export class GeoPanel implements OnInit {
     sap: this.fb.nonNullable.control(''),
     rm: this.fb.control<number | null>(null, Validators.min(0)),
     am: this.fb.control<number | null>(null, Validators.min(0)),
-    rep: this.fb.control<number | null>(null, Validators.min(0)),
+    ptse: this.fb.control<number | null>(null),
   });
+
+  readonly levels = [{ key: 'rm', name: 'RM' }, { key: 'am', name: 'AM' }] as const;
+
+  /** live preview of the reporting chain this region will have */
+  chainPreview(): string[] {
+    const v = this.form.getRawValue();
+    return [
+      v.rm !== 0 && 'RM', v.am !== 0 && 'AM', 'PTSE / TSE',
+    ].filter((x): x is string => !!x);
+  }
 
   ngOnInit() {
     const s = this.state();
@@ -88,14 +91,14 @@ export class GeoPanel implements OnInit {
 
     const c = this.form.controls;
     if (this.parentType) c.up.setValidators(notBlank);
-    if (this.type === 'zone') c.mgr.setValidators(notBlank);
+    if (this.type === 'region') c.mgr.setValidators(notBlank);
     if (this.bulk) { c.code.clearValidators(); c.name.clearValidators(); } // bulk rows are checked in validateRows()
 
     const e = this.existing;
     this.form.patchValue({
-      up: e?.up ?? this.parents()[0]?.id ?? '', mgr: e?.mgr ?? '',
-      code: e?.code ?? '', name: e?.name ?? '', desc: e?.desc ?? '', sap: e?.sap ?? '', reportsTo: e?.reportsTo ?? 'AM',
-      rm: e?.rm ?? null, am: e?.am ?? null, rep: e?.rep ?? null,
+      up: e?.up ?? (this.parents().length === 1 ? this.parents()[0].id : ''), mgr: e?.mgr ?? (e && this.type === 'region' ? zoneOf(this.store.data().geo, e.id)?.mgr ?? '' : ''),
+      code: e?.code ?? '', name: e?.name ?? '', desc: e?.desc ?? '', sap: e?.sap ?? '',
+      rm: e?.rm ?? null, am: e?.am ?? null, ptse: e && this.type === 'hq' ? this.svc.staffCount(e.id) : null,
     });
     clearOnEdit(this.form, this.server, this.destroyRef);
   }
@@ -161,30 +164,12 @@ export class GeoPanel implements OnInit {
   /** "West › Maharashtra" under the current record (read-only block in edit mode). */
   get currentPath() { return this.existing ? this.svc.path(this.existing) : ''; }
 
-  get unlimited() { return this.hqsLeft() === Infinity; }
-
-  hqsLeft(): number {
-    const n = this.svc.hqsLeft(this.form.controls.up.value);
-    return n === Infinity ? Infinity : Math.max(0, n);
-  }
-
-  /** note under "HQ count": the PTSE / TSE total leaves out HQs that have none */
-  repHint(): string {
-    const rep = this.form.controls.rep.value;
-    const id = this.existing?.id;
-    const none = id ? this.svc.list('hq', id).filter(h => h.reportsTo === 'NONE').length : 0;
-    return rep != null && none
-      ? `TSE / PTSE needed: ${Math.max(0, rep - none)} (${none} HQ set to No PTSE / TSE).`
-      : 'One TSE / PTSE per HQ. HQs set to No PTSE / TSE are not counted.';
-  }
-
   setRow(i: number, field: keyof HqRow, value: string) {
     this.rows.update(r => r.map((x, idx) => (idx === i ? { ...x, [field]: value } : x)));
     this.server.clear(`${i}.${field}`);
   }
 
   addRow() {
-    if (this.rows().length >= this.hqsLeft()) { this.core.warning('HQ limit of this region is reached.'); return; }
     this.rows.update(r => [...r, blankRow()]);
   }
 
@@ -217,7 +202,10 @@ export class GeoPanel implements OnInit {
     const v = this.form.getRawValue();
     const err = this.bulk
       ? this.svc.saveHqs(v.up, this.rows())
-      : this.svc.save({ id: this.existing?.id, type: this.type, ...v, bosses: this.pending() });
+      : this.svc.save({
+        id: this.existing?.id, type: this.type, ...v, ptse: Number(v.ptse ?? 0),
+        bosses: this.pending(),
+      });
 
     if (err) {
       reportError(err, this.server, this.core, this.host, err.row !== undefined ? `${err.row}.${err.field}` : err.field);

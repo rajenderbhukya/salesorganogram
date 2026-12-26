@@ -2,7 +2,7 @@ import { LowerCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CoreService } from '../../../core/services/core.services';
-import { DashboardService, GeoItem, repLimit } from '../../dashboard/dashboard.service';
+import { DashboardService, GeoItem } from '../../dashboard/dashboard.service';
 import { SlideTabsDirective } from '../../../shared/directives/slide-tabs.directive';
 import { GeoPanel, GeoPanelState } from '../geo-panel/geo-panel';
 import { GEO_LABEL, GEO_PARENT, GEO_TYPES, GeoType, GeographyService, SizeKey } from '../geography.service';
@@ -47,7 +47,9 @@ export class GeoList {
         path: this.svc.path(x),
         locked: this.svc.usage(x),
         sizes: x.type === 'region'
-          ? this.sizes.map(s => ({ label: s.label, value: this.svc.count(x.id, s.key), limit: s.key === 'rep' ? repLimit(this.store.data().geo, x) : x[s.key] ?? null }))
+          ? this.sizes.map(s => ({ label: s.label, value: this.svc.count(x.id, s.key), limit: s.key === 'rep' || s.key === 'hqs' ? null
+            : x[s.key] ?? null }))
+            .filter(s => s.value > 0 || s.limit !== 0)
           : [],
       }));
   });

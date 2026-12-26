@@ -67,4 +67,17 @@ export class AuthService {
     );
   }
 
+  loginPro(data: any = {}): Observable<any> {
+    return this.http.post<any>(`${authUrls.loginPro}`, data).pipe(
+      // Retry ONLY when the request never reached the server (status 0).
+      // Real 4xx/5xx errors are passed straight to handleError, not retried.
+      retry({
+        count: 2,
+        delay: (error: HttpErrorResponse, retryCount: number) =>
+          error.status === 0 ? timer(400 * retryCount) : throwError(() => error),
+      }),
+      catchError(this.handleError),
+    );
+  }
+
 }

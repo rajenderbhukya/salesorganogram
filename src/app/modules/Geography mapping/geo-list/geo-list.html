@@ -52,7 +52,7 @@
                   <div class="limits">
                     @for (s of r.sizes; track s.label) {
                       <span class="ui-chip" [class.ui-chip--warn]="s.limit !== null && s.value >= s.limit">
-                        {{ s.label }} {{ s.value }}/{{ s.limit ?? '∞' }}
+                        {{ s.label }} {{ s.value }}{{ s.limit === null ? '' : '/' + s.limit }}
                       </span>
                     }
                   </div>

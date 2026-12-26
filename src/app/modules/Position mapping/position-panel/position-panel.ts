@@ -17,9 +17,9 @@ import { DESIGNATIONS, PositionService } from '../position.service';
 /**
  * What the list asks the panel to open.
  * Edit: `{ id }`. Add RM: `{ level: 'RM', region }`. Add AM: `{ level: 'AM', region, parent }`.
- * Add PTSE / TSE: `{ level: 'PTSE', region, parent, hq }`.
+ * PTSE / TSE positions can only be edited here (they are created with the HQ).
  */
-export interface PositionPanelState { id?: string; level?: string; region?: string; parent?: string; hq?: string; }
+export interface PositionPanelState { id?: string; level?: string; region?: string; parent?: string; hq?: string; senior?: boolean; }
 
 @Component({
   selector: 'app-position-panel',
@@ -48,10 +48,17 @@ export class PositionPanel implements OnInit {
   region = '';
   parent = '';
   hq = '';
+  /** ticked PTSE positions of this RM / AM */
+  readonly links = signal<string[]>([]);
+  /** Sr. RM / Sr. AM: '' = not answered yet */
+  readonly team = signal('');
+  readonly subs = signal<string[]>([]);
+  /** Sr. RM: ticked regions (its own is always included) */
+  readonly regionsPicked = signal<string[]>([]);
+  readonly teamOptions: SelectOption[] = [{ value: 'Y', label: 'Yes' }, { value: 'N', label: 'No' }];
   invalidContext = false;
 
   readonly level = signal('RM');
-  readonly others = signal<string[]>([]);
 
   readonly server = new ServerErrors();
   readonly submitted = signal(false);
@@ -61,14 +68,16 @@ export class PositionPanel implements OnInit {
     title: '',
     sub: '',
     phq: '',
-    senior: 'RM',
+    senior: 'STD',
     boss: '',
   });
 
-  readonly rmRoleOptions: SelectOption[] = [
-    { value: 'RM', label: 'RM' },
-    { value: 'SR', label: 'SR. RM (promoted)' },
-  ];
+  /** senior or plain: always offered; both count towards the region's RM / AM limit */
+  roleOptions(): SelectOption[] {
+    const boss = this.svc.position(this.parent);
+    const underSenior = !this.existing && !!boss?.senior && boss.level === this.level();
+    return [{ value: 'STD', label: this.level() }, ...(underSenior ? [] : [{ value: 'SR', label: `SR. ${this.level()}` }])];
+  }
 
   ngOnInit() {
     const s = this.state();
@@ -77,26 +86,33 @@ export class PositionPanel implements OnInit {
 
     this.region = this.existing?.region ?? s.region ?? this.svc.activeRegion();
     this.parent = this.existing?.parent ?? s.parent ?? '';
-    this.hq = this.existing?.hq ?? s.hq ?? '';
+    this.hq = this.existing?.hq ?? '';
     this.level.set(this.existing?.level ?? s.level ?? 'RM');
-    const am = this.svc.amOwning(this.hq);
-    if (!this.existing && this.staff && am) {
-      this.parent = this.svc.region(this.hq)?.reportsTo === 'RM' ? am.parent ?? am.id : am.id;
-    }
-
     this.invalidContext = (!!s.id && !this.existing) || !this.svc.region(this.region)
-      || (!this.isRm && !this.svc.position(this.parent)) || (this.staff && !this.hq);
+      || (this.staff && !this.existing);
+
+    const me = this.existing;
+    if (me?.senior) {
+      const scope = me.level === 'RM' ? this.svc.stateRegions(this.region).map(r => r.id) : [this.region];
+      const linked = this.svc.juniors(me.level, scope).filter(p => p.parent === me.id);
+      const mine = linked.map(p => p.id);
+      this.subs.set(mine);
+      this.regionsPicked.set(me.regions ?? linked.map(p => p.region));
+      this.team.set(me.team ?? mine.length > 0 ? 'Y' : 'N');
+    }
 
     const c = this.form.controls;
     if (this.isRm) c.title.setValidators(notBlank);
     if (this.isRm || this.isAm) c.phq.setValidators(notBlank);
 
-    this.others.set(this.existing?.hqs ?? []);
+    this.links.set(this.svc.staffOf(this.region).filter(p => !!this.existing && p.parent === this.existing.id).map(p => p.id));
     this.form.patchValue({
       code: this.existing?.code ?? '', title: this.existing?.title ?? '', sub: this.existing?.sub ?? '',
       phq: this.existing?.phq ?? '',
-      senior: this.existing?.senior ? 'SR' : 'RM', boss: this.isRm ? this.parent : '',
+      senior: (this.existing ? this.existing.senior : s.senior) ? 'SR' : 'STD', boss: this.staff ? '' : this.parent,
     });
+    const roles = this.staff ? [] : this.roleOptions();
+    if (roles.length && !roles.some(o => o.value === c.senior.value)) c.senior.setValue(roles[0].value as string);
     clearOnEdit(this.form, this.server, this.destroyRef);
   }
 
@@ -104,8 +120,31 @@ export class PositionPanel implements OnInit {
   get isAm() { return this.level() === 'AM'; }
   get staff() { return !this.isRm && !this.isAm; }
 
-  readonly roleName = computed(() => (this.level() === 'RM' ? 'RM position' : this.level() === 'AM' ? 'AM position' : 'PTSE / TSE position'));
-  readonly hint = computed(() => this.svc.nextCode(this.level(), this.region, this.staff ? this.hq : undefined));
+  roleName() { return this.staff ? 'PTSE / TSE position' : `${this.isSenior ? 'Sr. ' : ''}${this.level()} position`; }
+  hint() {
+    const level = !this.staff && this.isSenior ? `SR_${this.level()}` : this.level();
+    return this.svc.nextCode(level, this.region);
+  }
+
+  /** staff edit: any AM / RM of the region, or not linked */
+  staffBossOptions(): SelectOption[] {
+    return [{ value: '', label: 'Not linked' }, ...this.svc.data().pos
+      .filter(p => p.region === this.region && (p.level === 'AM' || p.level === 'RM'))
+      .map(p => ({ value: p.id, label: `${levelName(p)} ${p.code}`, sub: p.name || 'Vacant' }))];
+  }
+
+  setParent(id: string) { this.parent = id; this.server.clear('form'); }
+
+  /** tick list of the region's PTSE positions; ones linked elsewhere are disabled */
+  checks() {
+    return this.svc.staffOf(this.region).map(p => {
+      const boss = p.parent && p.parent !== this.existing?.id ? this.svc.position(p.parent) : undefined;
+      return {
+        id: p.id, off: !!boss, on: !boss && this.links().includes(p.id),
+        text: `${p.code} · ${this.svc.geoName(p.hq)}${p.name ? ' · ' + p.name : ''}${boss ? ' → ' + boss.code : ''}`,
+      };
+    });
+  }
 
   get heading() { return `${this.editing ? 'Edit' : 'Add'} ${this.roleName()}`; }
   get action() { return this.editing ? 'Update position' : 'Create position'; }
@@ -117,6 +156,14 @@ export class PositionPanel implements OnInit {
   }
 
   get isSenior() { return this.form.controls.senior.value === 'SR'; }
+
+  amBossOptions(): SelectOption[] {
+    return [
+      ...(this.svc.noRmLevel(this.region) ? [{ value: '', label: this.svc.zoneManager(this.region), sub: 'Direct' }] : []),
+      ...this.svc.amBosses(this.region, this.isSenior).filter(p => p.id !== this.existing?.id)
+        .map(p => ({ value: p.id, label: `${levelName(p)} ${p.code}`, sub: p.name || 'Vacant' })),
+    ];
+  }
 
   /** an RM reports to the zone manager directly, or through a Sr. RM */
   bossOptions(): SelectOption[] {
@@ -133,23 +180,35 @@ export class PositionPanel implements OnInit {
   primaryChoices(): SelectOption[] { return this.primaryOptions().map(h => ({ value: h.id, label: h.name })); }
 
   primaryOptions() {
-    return (this.isRm ? this.svc.hqsOf(this.region) : this.svc.amHqsOf(this.region)).filter(h => this.isRm || !this.svc.amOwning(h.id, this.existing?.id));
-  }
-
-  /** "other HQs" ticks for an AM; the primary HQ is always on */
-  checks() {
-    const phq = this.form.controls.phq.value;
-    return this.svc.amHqsOf(this.region).map(h => {
-      const owner = this.svc.amOwning(h.id, this.existing?.id);
-      const forced = h.id === phq;
-      return { id: h.id, text: h.name + (owner ? ' → ' + owner.code : ''), off: !!owner, forced, on: forced || (!owner && this.others().includes(h.id)) };
-    });
+    return this.svc.hqsOf(this.region);
   }
 
   toggle(id: string, on: boolean) {
-    this.others.update(l => (on ? [...new Set([...l, id])] : l.filter(x => x !== id)));
+    this.links.update(l => (on ? [...new Set([...l, id])] : l.filter(x => x !== id)));
     this.server.clear('others');
   }
+
+  setTeam(v: string) { this.team.set(v); this.server.clear('team'); }
+
+  private pickedRegions(): string[] { return this.isRm ? [...new Set([this.region, ...this.regionsPicked()])] : [this.region]; }
+
+  regionChecks() {
+    const on = this.pickedRegions();
+    return this.svc.stateRegions(this.region).map(r => ({ id: r.id, text: r.name, on: on.includes(r.id), forced: r.id === this.region }));
+  }
+
+  toggleRegion(id: string, on: boolean) { this.regionsPicked.update(l => (on ? [...new Set([...l, id])] : l.filter(x => x !== id))); }
+
+  subChecks() {
+    return this.svc.juniors(this.level(), this.pickedRegions()).filter(p => p.id !== this.existing?.id).map(p => {
+      const boss = this.svc.position(p.parent);
+      const off = !!boss?.senior && boss.level === p.level && boss.id !== this.existing?.id;
+      const where = p.region !== this.region ? ' · ' + this.svc.geoName(p.region) : '';
+      return { id: p.id, off, on: !off && this.subs().includes(p.id), text: `${p.code}${where}${p.name ? ' · ' + p.name : ''}${off ? ' → ' + boss!.code : ''}` };
+    });
+  }
+
+  toggleSub(id: string, on: boolean) { this.subs.update(l => (on ? [...new Set([...l, id])] : l.filter(x => x !== id))); }
 
   close() { this.canvas().close(); }
 
@@ -158,10 +217,11 @@ export class PositionPanel implements OnInit {
     if (this.form.invalid) { focusFirstInvalid(this.host.nativeElement); return; }
 
     const v = this.form.getRawValue();
+    if (!this.staff && v.senior === 'SR' && !this.team()) { this.server.set('team', 'Choose Yes or No'); return; }
     const err = this.svc.save({
-      id: this.existing?.id, region: this.region, level: this.level(), code: v.code, parent: this.isRm ? v.boss : this.parent,
+      id: this.existing?.id, region: this.region, level: this.level(), code: v.code, parent: this.staff ? this.parent : v.boss,
       senior: v.senior === 'SR',
-      title: v.title, sub: v.sub, phq: v.phq, hq: this.hq, hqs: this.others(),
+      title: v.title, sub: v.sub, phq: v.phq, links: this.links(), team: this.team() === 'Y', subs: this.subChecks().filter(c => c.on).map(c => c.id), regions: this.pickedRegions(),
     });
     if (err) { reportError(err, this.server, this.core, this.host); return; }
     this.close();
